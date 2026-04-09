@@ -174,16 +174,26 @@ async function start() {
         await msgStore.addMessage(msg);
       } catch { /* ignore */ }
 
+      // Emit to the room (all sockets that joined this room)
       io.to(roomId).emit('message:receive', msg);
 
-      // For DMs, if the other user is offline, queue the message
+      // For DMs, also emit to the other user's personal room
+      // so they receive it even if they don't have this DM open
       if (roomId.startsWith('dm:')) {
         const parts = roomId.replace('dm:', '').split(':');
         const otherUser = parts.find((p) => p !== username);
-        if (otherUser && !onlineUsers.has(otherUser)) {
-          try { await offlineQueue.enqueue(otherUser, msg); } catch { /* ignore */ }
+        if (otherUser) {
+          if (onlineUsers.has(otherUser)) {
+            // Send to their personal room too (they'll filter by currentRoom client-side)
+            io.to(`user:${otherUser}`).emit('message:receive', msg);
+          } else {
+            try { await offlineQueue.enqueue(otherUser, msg); } catch { /* ignore */ }
+          }
         }
       }
+
+      // Also ensure the sender gets the message back
+      socket.emit('message:receive', msg);
 
       const roomTyping = typingUsers.get(roomId);
       if (roomTyping) {

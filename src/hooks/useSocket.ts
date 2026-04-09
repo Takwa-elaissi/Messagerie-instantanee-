@@ -63,13 +63,20 @@ export function SocketProvider({ username, children }: { username: string; child
 
     socket.on('disconnect', () => setConnected(false));
 
-    socket.on('room:history', ({ messages: history }: { roomId: string; messages: ChatMessage[] }) => {
-      setMessages(history);
+    socket.on('room:history', ({ roomId, messages: history }: { roomId: string; messages: ChatMessage[] }) => {
+      // Only update if this is for the current room
+      if (roomId === currentRoomRef.current) {
+        setMessages(history);
+      }
     });
 
     socket.on('message:receive', (msg: ChatMessage) => {
       if (msg.roomId === currentRoomRef.current) {
-        setMessages((prev) => [...prev, msg]);
+        setMessages((prev) => {
+          // Prevent duplicates (e.g. own message echoed back)
+          if (prev.some((m) => m.id === msg.id)) return prev;
+          return [...prev, msg];
+        });
       }
     });
 
@@ -109,7 +116,6 @@ export function SocketProvider({ username, children }: { username: string; child
       );
     });
 
-    // Friend request received — bump notification counter
     socket.on('friend:request:received', () => {
       setFriendNotification((prev) => prev + 1);
     });

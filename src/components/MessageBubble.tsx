@@ -22,12 +22,11 @@ function renderTextWithMentions(text: string) {
     if (part.startsWith('@')) {
       return <span key={i} className="mention">{part}</span>;
     }
-    // Auto-link URLs
     const urlRegex = /(https?:\/\/[^\s]+)/g;
     const subParts = part.split(urlRegex);
     return subParts.map((sub, j) => {
       if (sub.match(urlRegex)) {
-        return <a key={`${i}-${j}`} href={sub} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent)', textDecoration: 'underline' }}>{sub}</a>;
+        return <a key={`${i}-${j}`} href={sub} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline', opacity: 0.9 }}>{sub}</a>;
       }
       return sub;
     });
@@ -61,73 +60,57 @@ export default function MessageBubble({ message, isOwn, showAvatar, username, on
   const reactionEntries = Object.entries(reactions).filter(([, users]) => users.length > 0);
   const hasFiles = message.files && message.files.length > 0;
 
+  // Don't render deleted messages at all (WhatsApp style)
+  if (message.deleted) return null;
+
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
+      initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.18, ease: 'easeOut' }}
+      transition={{ duration: 0.15, ease: 'easeOut' }}
       className="group"
       style={{
         display: 'flex',
-        gap: 12,
+        gap: 8,
         flexDirection: isOwn ? 'row-reverse' : 'row',
-        marginBottom: showAvatar ? 16 : 0,
-        marginTop: showAvatar ? 0 : 2,
+        marginBottom: showAvatar ? 12 : 2,
+        marginTop: showAvatar ? 4 : 0,
         position: 'relative',
+        padding: '0 12px',
       }}
       onMouseEnter={() => setShowActions(true)}
       onMouseLeave={() => { setShowActions(false); setShowEmojiPicker(false); }}
     >
-      {/* Avatar or spacer */}
-      {showAvatar ? (
+      {/* Avatar — only for others, not own messages (WhatsApp style) */}
+      {!isOwn && showAvatar ? (
         <div style={{
-          width: 34, height: 34, borderRadius: '50%',
+          width: 30, height: 30, borderRadius: '50%',
           background: color.bg, color: color.text,
-          fontSize: 11, fontWeight: 600,
+          fontSize: 10, fontWeight: 600,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           flexShrink: 0, marginTop: 2,
         }}>
           {message.sender.slice(0, 2).toUpperCase()}
         </div>
-      ) : (
-        <div style={{ width: 34, flexShrink: 0 }} />
-      )}
+      ) : !isOwn ? (
+        <div style={{ width: 30, flexShrink: 0 }} />
+      ) : null}
 
       {/* Content */}
       <div style={{
-        display: 'flex', flexDirection: 'column', gap: 4,
-        maxWidth: '70%', alignItems: isOwn ? 'flex-end' : 'flex-start',
+        display: 'flex', flexDirection: 'column', gap: 2,
+        maxWidth: '75%', alignItems: isOwn ? 'flex-end' : 'flex-start',
         position: 'relative',
       }}>
-        {/* Meta row */}
-        {showAvatar && (
-          <div style={{
-            display: 'flex', alignItems: 'baseline', gap: 8,
-            flexDirection: isOwn ? 'row-reverse' : 'row',
-          }}>
-            <span style={{ fontSize: 12, fontWeight: 600, color: isOwn ? 'var(--accent)' : 'var(--text-secondary)' }}>
-              {message.sender}
-            </span>
-            <span className="group-hover:!opacity-100" style={{
-              fontSize: 10, color: 'var(--text-ghost)', fontFamily: "'Geist Mono', monospace",
-              opacity: 0, transition: 'opacity 0.15s',
-            }}>
-              {time}
-              {message.editedAt && ' (edited)'}
-            </span>
-          </div>
+        {/* Sender name — only for others in group chats */}
+        {!isOwn && showAvatar && (
+          <span style={{ fontSize: 11, fontWeight: 600, color: color.text, marginLeft: 8, marginBottom: 1 }}>
+            {message.sender}
+          </span>
         )}
 
         {/* Bubble */}
-        {message.deleted ? (
-          <div style={{
-            background: 'var(--bg-elevated)', borderRadius: 12,
-            padding: '9px 14px', fontSize: 13, lineHeight: 1.5,
-            color: 'var(--text-faint)', fontStyle: 'italic',
-          }}>
-            Message deleted
-          </div>
-        ) : editing ? (
+        {editing ? (
           <div style={{
             background: 'var(--input-bg)', border: '1px solid var(--input-focus)',
             borderRadius: 12, padding: '8px 12px', width: '100%', minWidth: 200,
@@ -147,69 +130,64 @@ export default function MessageBubble({ message, isOwn, showAvatar, username, on
               }}
               rows={1}
             />
-            <div style={{ display: 'flex', gap: 6, marginTop: 6, justifyContent: 'flex-end' }}>
+            <div style={{ display: 'flex', gap: 6, marginTop: 4, justifyContent: 'flex-end' }}>
               <button onClick={() => { setEditText(message.text); setEditing(false); }} style={{
-                fontSize: 11, padding: '4px 12px', borderRadius: 6, cursor: 'pointer',
+                fontSize: 11, padding: '3px 10px', borderRadius: 6, cursor: 'pointer',
                 background: 'transparent', border: '1px solid var(--border-dim)', color: 'var(--text-muted)',
               }}>Cancel</button>
               <button onClick={handleSaveEdit} style={{
-                fontSize: 11, padding: '4px 12px', borderRadius: 6, cursor: 'pointer',
+                fontSize: 11, padding: '3px 10px', borderRadius: 6, cursor: 'pointer',
                 background: 'var(--accent)', border: 'none', color: 'var(--accent-text)', fontWeight: 600,
               }}>Save</button>
             </div>
           </div>
         ) : (
-          <>
-            {/* Text bubble */}
+          <div style={{
+            background: isOwn ? 'var(--msg-own-bg)' : 'var(--msg-other-bg)',
+            borderRadius: showAvatar
+              ? (isOwn ? '18px 4px 18px 18px' : '4px 18px 18px 18px')
+              : '18px',
+            padding: '8px 12px 6px',
+            fontSize: 13.5, lineHeight: 1.55,
+            color: isOwn ? 'var(--msg-own-text)' : 'var(--msg-other-text)',
+            position: 'relative',
+            minWidth: 60,
+            boxShadow: '0 1px 2px rgba(0,0,0,0.06)',
+          }}>
+            {/* Text */}
             {message.text && (
-              <div style={{
-                background: isOwn ? 'var(--msg-own-bg)' : 'var(--msg-other-bg)',
-                border: isOwn ? '1px solid var(--msg-own-border)' : 'none',
-                borderRadius: showAvatar
-                  ? (isOwn ? '16px 4px 16px 16px' : '4px 16px 16px 16px')
-                  : '16px',
-                padding: '10px 14px',
-                fontSize: 13, lineHeight: 1.6,
-                color: isOwn ? 'var(--msg-own-text)' : 'var(--msg-other-text)',
-              }}>
+              <div style={{ marginBottom: 2 }}>
                 {renderTextWithMentions(message.text)}
               </div>
             )}
 
-            {/* File attachments */}
+            {/* File attachments inside bubble */}
             {hasFiles && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: message.text ? 6 : 0 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: message.text ? 6 : 0, marginBottom: 4 }}>
                 {message.files!.map((file, i) => {
                   const isImage = file.type.startsWith('image/');
                   if (isImage) {
                     return (
                       <a key={i} href={file.url} target="_blank" rel="noopener noreferrer">
                         <img src={file.url} alt={file.name} style={{
-                          maxWidth: 280, maxHeight: 200, borderRadius: 12,
-                          border: '1px solid var(--border-dim)', display: 'block',
+                          maxWidth: 260, maxHeight: 180, borderRadius: 8, display: 'block',
                         }} />
                       </a>
                     );
                   }
                   return (
                     <a key={i} href={file.url} target="_blank" rel="noopener noreferrer" style={{
-                      display: 'flex', alignItems: 'center', gap: 10,
-                      padding: '10px 14px', borderRadius: 10,
-                      background: 'var(--file-bg)', border: '1px solid var(--file-border)',
-                      textDecoration: 'none', maxWidth: 280,
+                      display: 'flex', alignItems: 'center', gap: 8,
+                      padding: '6px 10px', borderRadius: 8,
+                      background: 'rgba(0,0,0,0.06)', textDecoration: 'none',
                     }}>
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--file-icon)">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill={isOwn ? 'var(--msg-own-text)' : 'var(--file-icon)'} opacity={0.7}>
                         <path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11z" />
                       </svg>
                       <div style={{ flex: 1, overflow: 'hidden' }}>
-                        <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {file.name}
-                        </div>
-                        <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{formatFileSize(file.size)}</div>
+                        <div style={{ fontSize: 12, fontWeight: 500, color: 'inherit', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{file.name}</div>
+                        <div style={{ fontSize: 10, opacity: 0.7 }}>{formatFileSize(file.size)}</div>
                       </div>
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="var(--text-faint)">
-                        <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
-                      </svg>
                     </a>
                   );
                 })}
@@ -219,36 +197,53 @@ export default function MessageBubble({ message, isOwn, showAvatar, username, on
             {/* Link preview */}
             {message.linkPreview && !hasFiles && (
               <a href={message.linkPreview.url} target="_blank" rel="noopener noreferrer" style={{
-                display: 'block', padding: '10px 14px', borderRadius: 10,
-                background: 'var(--bg-elevated)', border: '1px solid var(--border-dim)',
-                textDecoration: 'none', marginTop: 6, maxWidth: 320,
-                borderLeft: '3px solid var(--accent)',
+                display: 'block', padding: '6px 10px', borderRadius: 8,
+                background: 'rgba(0,0,0,0.06)', textDecoration: 'none',
+                marginTop: 6, borderLeft: '3px solid var(--accent)',
+                color: 'inherit',
               }}>
-                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 2 }}>
-                  {message.linkPreview.title || 'Link'}
-                </div>
-                <div style={{ fontSize: 11, color: 'var(--accent)', wordBreak: 'break-all' }}>
-                  {message.linkPreview.url.slice(0, 60)}{message.linkPreview.url.length > 60 ? '...' : ''}
+                <div style={{ fontSize: 11, opacity: 0.8, wordBreak: 'break-all' }}>
+                  {message.linkPreview.url.slice(0, 50)}{message.linkPreview.url.length > 50 ? '...' : ''}
                 </div>
               </a>
             )}
-          </>
+
+            {/* Time + edited indicator (WhatsApp style — inside bubble, bottom-right) */}
+            <div style={{
+              display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 4,
+              marginTop: 2,
+            }}>
+              {message.editedAt && (
+                <span style={{ fontSize: 10, opacity: 0.5, fontStyle: 'italic' }}>edited</span>
+              )}
+              <span style={{ fontSize: 10, opacity: 0.5, fontFamily: "'Geist Mono', monospace" }}>
+                {time}
+              </span>
+              {/* Double check for own messages (WhatsApp style) */}
+              {isOwn && (
+                <svg width="14" height="10" viewBox="0 0 16 11" fill="none" style={{ opacity: 0.5 }}>
+                  <path d="M11.07 1L5.36 6.71L3.29 4.64L2 5.93L5.36 9.29L12.36 2.29L11.07 1Z" fill="currentColor"/>
+                  <path d="M14.07 1L8.36 6.71L7.65 6L6.36 7.29L8.36 9.29L15.36 2.29L14.07 1Z" fill="currentColor"/>
+                </svg>
+              )}
+            </div>
+          </div>
         )}
 
         {/* Reactions */}
-        {reactionEntries.length > 0 && !message.deleted && (
-          <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 2 }}>
+        {reactionEntries.length > 0 && (
+          <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap', marginTop: 2, padding: '0 4px' }}>
             {reactionEntries.map(([emoji, users]) => {
               const hasReacted = users.includes(username);
               return (
                 <button key={emoji} onClick={() => onReact(message.id, emoji)} style={{
-                  display: 'flex', alignItems: 'center', gap: 4,
-                  padding: '2px 8px', borderRadius: 12, fontSize: 12, cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', gap: 3,
+                  padding: '1px 6px', borderRadius: 10, fontSize: 11, cursor: 'pointer',
                   background: hasReacted ? 'var(--accent-glow)' : 'var(--bg-elevated)',
                   border: hasReacted ? '1px solid var(--accent)' : '1px solid var(--border-dim)',
                   color: 'var(--text-secondary)', transition: 'all 0.1s',
                 }}>
-                  <span>{emoji}</span>
+                  <span style={{ fontSize: 13 }}>{emoji}</span>
                   <span style={{ fontSize: 10, fontWeight: 600 }}>{users.length}</span>
                 </button>
               );
@@ -256,53 +251,43 @@ export default function MessageBubble({ message, isOwn, showAvatar, username, on
           </div>
         )}
 
-        {/* Hover timestamp for continuation */}
-        {!showAvatar && !message.deleted && (
-          <span className="group-hover:!opacity-100" style={{
-            fontSize: 10, color: 'var(--text-ghost)', fontFamily: "'Geist Mono', monospace",
-            opacity: 0, transition: 'opacity 0.15s',
-          }}>
-            {time}{message.editedAt && ' (edited)'}
-          </span>
-        )}
-
-        {/* Action bar */}
-        {showActions && !message.deleted && !editing && (
+        {/* Action bar on hover */}
+        {showActions && !editing && (
           <div style={{
-            position: 'absolute', top: -10,
-            ...(isOwn ? { left: 0 } : { right: 0 }),
+            position: 'absolute', top: -6,
+            ...(isOwn ? { left: -4 } : { right: -4 }),
             display: 'flex', gap: 1,
             background: 'var(--bg-surface)',
             border: '1px solid var(--border-faint)',
-            borderRadius: 10, padding: 3,
-            boxShadow: '0 2px 10px rgba(0,0,0,0.1)',
+            borderRadius: 8, padding: 2,
+            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
             zIndex: 10,
           }}>
             <button onClick={() => setShowEmojiPicker(!showEmojiPicker)} style={{
-              width: 30, height: 28, borderRadius: 7, display: 'flex', alignItems: 'center', justifyContent: 'center',
-              background: 'transparent', border: 'none', cursor: 'pointer', fontSize: 14,
+              width: 26, height: 24, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center',
+              background: 'transparent', border: 'none', cursor: 'pointer', fontSize: 13,
             }} onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-hover)'; }}
                onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }} title="React">
               😊
             </button>
             {isOwn && (
               <button onClick={() => { setEditing(true); setEditText(message.text); setShowActions(false); }} style={{
-                width: 30, height: 28, borderRadius: 7, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                width: 26, height: 24, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center',
                 background: 'transparent', border: 'none', cursor: 'pointer',
               }} onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-hover)'; }}
                  onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }} title="Edit">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="var(--text-muted)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="var(--text-muted)">
                   <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 000-1.41l-2.34-2.34a.996.996 0 00-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
                 </svg>
               </button>
             )}
             {isOwn && (
               <button onClick={() => onDelete(message.id)} style={{
-                width: 30, height: 28, borderRadius: 7, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                width: 26, height: 24, borderRadius: 6, display: 'flex', alignItems: 'center', justifyContent: 'center',
                 background: 'transparent', border: 'none', cursor: 'pointer',
               }} onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-hover)'; }}
                  onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }} title="Delete">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="var(--danger)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="var(--danger)">
                   <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
                 </svg>
               </button>
