@@ -1,0 +1,28 @@
+[
+  {
+    "id": "334d04db-244e-47fc-b684-5f1096ed6405",
+    "roomId": "dm%3Aghofrane%3Atakwa",
+    "text": "cc",
+    "sender": "ghofrane",
+    "timestamp": 1775741532076
+  },
+  {
+    "id": "bfde7418-1717-4f4f-9f7a-1c681b191371",
+    "roomId": "dm%3Aghofrane%3Atakwa",
+    "text": "cv",
+    "sender": "ghofrane",
+    "timestamp": 1775741550054
+  },
+  {
+    "id": "9349e2fb-35fc-4513-9381-f195ce878d72",
+    "roomId": "dm%3Aghofrane%3Atakwa",
+    "text": "cc ghofrane",
+    "sender": "takwa",
+    "timestamp": 1775741649279,
+    "reactions": {
+      "⭐": [
+        "ghofrane"
+      ]
+    }
+  }
+]
