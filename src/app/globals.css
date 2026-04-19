@@ -79,7 +79,10 @@
   --mention-text:     #1d4ed8;
 
   --search-highlight: #fef08a;
-  --sidebar-width:    260px;
+  --sidebar-width:    320px;
+  --sidebar-padding-x: 14px;
+  --sidebar-gap:      6px;
+  --section-gap:      8px;
   --rail-width:       64px;
   --radius:           12px;
   --radius-lg:        16px;
@@ -222,6 +225,25 @@ html { height: 100%; }
 @keyframes onlinePulse {
   0%, 100% { opacity: 1; transform: scale(1); }
   50%      { opacity: 0.7; transform: scale(1.3); }
+}
+
+@keyframes badgePulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239,68,68,0.4); }
+  50%      { transform: scale(1.05); box-shadow: 0 0 0 4px rgba(239,68,68,0); }
+}
+
+.badge-pulse {
+  animation: badgePulse 2s ease-in-out infinite;
+}
+
+/* Smooth sidebar transitions */
+.sidebar-ease {
+  transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes tooltipIn {
+  from { opacity: 0; transform: translateX(-4px); }
+  to   { opacity: 1; transform: translateX(0); }
 }
 
 /* Typing dots */

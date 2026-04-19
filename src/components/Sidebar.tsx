@@ -2,15 +2,16 @@
 
 import { useRouter } from 'next/navigation';
 import { signOut } from 'next-auth/react';
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSocket } from '@/hooks/useSocket';
 import { useRecentChats } from '@/hooks/useRecentChats';
 import { getAvatarColor } from '@/lib/avatar';
-import { Settings, LogOut, Pin, ChevronDown, ChevronRight, Clock, Wifi, UserPlus, Plus } from 'lucide-react';
+import { Settings, LogOut, Star, MessageSquare, Hash, ChevronDown, UserPlus, Plus } from 'lucide-react';
 import ChatListItem from './ChatListItem';
 import AddFriendModal from './AddFriendModal';
 import CreateGroupModal from './CreateGroupModal';
+import Tooltip from './Tooltip';
 
 interface SidebarProps {
   currentRoom: string;
@@ -23,17 +24,15 @@ export default function Sidebar({ currentRoom, username }: SidebarProps) {
   const { chats, refetch } = useRecentChats();
   const [showFriendModal, setShowFriendModal] = useState(false);
   const [showGroupModal, setShowGroupModal] = useState(false);
-  const [pinnedOpen, setPinnedOpen] = useState(true);
-  const [recentOpen, setRecentOpen] = useState(true);
-  const [onlineOpen, setOnlineOpen] = useState(true);
+  const [favOpen, setFavOpen] = useState(true);
+  const [msgOpen, setMsgOpen] = useState(true);
+  const [chanOpen, setChanOpen] = useState(true);
 
-  // Refetch when unreadCounts changes
   useEffect(() => {
     const timer = setTimeout(refetch, 1000);
     return () => clearTimeout(timer);
   }, [unreadCounts, refetch]);
 
-  // Refetch when friend notification comes
   useEffect(() => {
     if (friendNotification > 0) refetch();
   }, [friendNotification, refetch]);
@@ -55,39 +54,142 @@ export default function Sidebar({ currentRoom, username }: SidebarProps) {
     refetch();
   }
 
-  const pinnedChats = chats.filter((c) => c.isPinned);
-  const recentChats = chats.filter((c) => !c.isPinned);
+  const favoris = chats.filter((c) => c.isPinned);
+  const messages = chats.filter((c) => !c.isPinned && c.type === 'dm');
+  const channels = chats.filter((c) => !c.isPinned && (c.type === 'channel' || c.type === 'group'));
+
   const myColor = getAvatarColor(username);
   const myStatus = userStatuses[username] || 'online';
   const statusColor = myStatus === 'away' ? '#f59e0b' : myStatus === 'busy' ? '#ef4444' : 'var(--online)';
-
-  const SectionHeader = ({ label, icon, open, onToggle, count, action }: {
-    label: string; icon: React.ReactNode; open: boolean; onToggle: () => void; count?: number; action?: React.ReactNode;
-  }) => (
-    <div style={{ display: 'flex', alignItems: 'center', padding: '10px 16px 4px', cursor: 'pointer', userSelect: 'none' }} onClick={onToggle}>
-      {open ? <ChevronDown size={12} color="var(--text-faint)" /> : <ChevronRight size={12} color="var(--text-faint)" />}
-      {icon}
-      <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-faint)', letterSpacing: '0.04em', textTransform: 'uppercase', marginLeft: 6, flex: 1 }}>
-        {label}
-      </span>
-      {count !== undefined && count > 0 && <span style={{ fontSize: 10, color: 'var(--text-faint)' }}>{count}</span>}
-      {action && <div onClick={(e) => e.stopPropagation()} style={{ marginLeft: 4 }}>{action}</div>}
-    </div>
-  );
-
-  const AddBtn = ({ onClick, badge }: { onClick: () => void; badge?: number }) => (
-    <button onClick={onClick} className="btn btn-ghost" style={{ width: 20, height: 20, padding: 0, borderRadius: 4, position: 'relative' }}>
-      <Plus size={14} />
-      {badge && badge > 0 && <span className="badge" style={{ position: 'absolute', top: -6, right: -6, fontSize: 8, minWidth: 14, height: 14, padding: 0 }}>{badge}</span>}
-    </button>
-  );
+  const statusLabel = myStatus === 'away' ? 'Absent' : myStatus === 'busy' ? 'Ne pas deranger' : 'En ligne';
 
   function getRoomUnread(roomId: string) {
-    // Prefer real-time unread from socket, fallback to API data
     if (unreadCounts[roomId] !== undefined) return unreadCounts[roomId];
     const chat = chats.find((c) => c.roomId === roomId);
     return chat?.unreadCount || 0;
   }
+
+  // Calcul des unread par section
+  const sectionUnread = useMemo(() => {
+    const sum = (list: typeof chats) =>
+      list.reduce((acc, c) => {
+        if (c.isMuted) return acc;
+        return acc + getRoomUnread(c.roomId);
+      }, 0);
+    return {
+      favoris: sum(favoris),
+      messages: sum(messages),
+      channels: sum(channels),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [favoris, messages, channels, unreadCounts, chats]);
+
+  interface SectionHeaderProps {
+    label: string;
+    icon: React.ReactNode;
+    open: boolean;
+    onToggle: () => void;
+    count: number;
+    unread: number;
+    tooltip: string;
+    action?: React.ReactNode;
+  }
+
+  const SectionHeader = ({ label, icon, open, onToggle, count, unread, tooltip, action }: SectionHeaderProps) => (
+    <div
+      style={{
+        display: 'flex', alignItems: 'center', gap: 8,
+        padding: '16px 18px 10px', cursor: 'pointer', userSelect: 'none',
+        transition: 'all 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
+      }}
+      onClick={onToggle}
+    >
+      <motion.div
+        animate={{ rotate: open ? 0 : -90 }}
+        transition={{ duration: 0.15 }}
+        style={{ display: 'flex', alignItems: 'center' }}
+      >
+        <ChevronDown size={13} color="var(--text-secondary)" strokeWidth={2.5} />
+      </motion.div>
+
+      <Tooltip label={tooltip} side="right">
+        <span style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1 }}>
+          {icon}
+          <span style={{
+            fontSize: 12, fontWeight: 700,
+            color: 'var(--text-secondary)',
+            letterSpacing: '0.05em',
+            textTransform: 'uppercase',
+          }}>
+            {label}
+          </span>
+          {count > 0 && (
+            <span style={{
+              fontSize: 10, fontWeight: 600,
+              color: 'var(--text-faint)',
+              background: 'var(--bg-elevated)',
+              padding: '2px 8px',
+              borderRadius: 10,
+              marginLeft: 2,
+            }}>
+              {count}
+            </span>
+          )}
+          {unread > 0 && (
+            <span className="badge badge-pulse" style={{
+              fontSize: 9, minWidth: 16, height: 16, padding: '0 6px',
+              marginLeft: 4,
+            }}>
+              {unread > 99 ? '99+' : unread}
+            </span>
+          )}
+        </span>
+      </Tooltip>
+
+      {action && <div onClick={(e) => e.stopPropagation()}>{action}</div>}
+    </div>
+  );
+
+  const AddBtn = ({ onClick, title, badge }: { onClick: () => void; title: string; badge?: number }) => (
+    <Tooltip label={title} side="bottom">
+      <button
+        onClick={onClick}
+        style={{
+          width: 24, height: 24, borderRadius: 6,
+          background: 'transparent', border: 'none', cursor: 'pointer',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          color: 'var(--text-muted)',
+          transition: 'all 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
+          position: 'relative',
+        }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.background = 'var(--bg-hover)';
+          e.currentTarget.style.color = 'var(--accent)';
+          e.currentTarget.style.transform = 'scale(1.1)';
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.background = 'transparent';
+          e.currentTarget.style.color = 'var(--text-muted)';
+          e.currentTarget.style.transform = 'scale(1)';
+        }}
+      >
+        <Plus size={15} strokeWidth={2.5} />
+        {badge && badge > 0 && (
+          <span className="badge badge-pulse" style={{
+            position: 'absolute', top: -5, right: -5,
+            fontSize: 8, minWidth: 14, height: 14, padding: 0,
+          }}>{badge}</span>
+        )}
+      </button>
+    </Tooltip>
+  );
+
+  const Divider = ({ gap = 4 }: { gap?: number }) => (
+    <div style={{
+      height: 1, background: 'var(--border-faint)',
+      margin: `${gap}px 18px`, opacity: 0.5,
+    }} />
+  );
 
   return (
     <>
@@ -97,42 +199,106 @@ export default function Sidebar({ currentRoom, username }: SidebarProps) {
         borderRight: '1px solid var(--border-faint)',
         display: 'flex', flexDirection: 'column', height: '100%',
       }}>
-        {/* Header */}
+        {/* === HEADER === */}
         <div style={{
-          padding: '14px 16px 12px',
+          padding: '20px 20px 16px',
           borderBottom: '1px solid var(--border-faint)',
-          background: 'var(--accent-glow)',
+          background: 'linear-gradient(180deg, var(--accent-glow) 0%, transparent 100%)',
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div>
-              <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>RelayChat</div>
-              <div style={{ fontSize: 11, color: connected ? 'var(--online)' : 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 5, marginTop: 2 }}>
-                {connected && <span className="online-dot" style={{ width: 6, height: 6 }} />}
-                {connected ? 'Connected' : 'Connecting...'}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <Tooltip label={connected ? 'Connexion etablie' : 'Connexion en cours'} side="bottom">
+              <div style={{ cursor: 'default' }}>
+                <div style={{
+                  fontSize: 17, fontWeight: 700,
+                  color: 'var(--text-primary)', letterSpacing: '-0.01em',
+                }}>
+                  RelayChat
+                </div>
+                <div style={{
+                  fontSize: 11, color: connected ? 'var(--online)' : 'var(--text-muted)',
+                  display: 'flex', alignItems: 'center', gap: 6, marginTop: 4,
+                }}>
+                  {connected && <span className="online-dot" style={{ width: 7, height: 7 }} />}
+                  <span style={{ fontWeight: 500 }}>{connected ? 'Connecte' : 'Connexion...'}</span>
+                </div>
               </div>
-            </div>
-            <div style={{ display: 'flex', gap: 4 }}>
-              <button onClick={() => { setShowFriendModal(true); }} className="btn btn-ghost" style={{ width: 28, height: 28, padding: 0, borderRadius: 8, position: 'relative' }} title="Add friend">
-                <UserPlus size={14} color="var(--text-muted)" />
-                {friendNotification > 0 && <span className="badge" style={{ position: 'absolute', top: -4, right: -4, fontSize: 8, minWidth: 14, height: 14, padding: 0 }}>{friendNotification}</span>}
-              </button>
-              <button onClick={() => router.push('/settings')} className="btn btn-ghost" style={{ width: 28, height: 28, padding: 0, borderRadius: 8 }} title="Settings">
-                <Settings size={14} color="var(--text-muted)" />
-              </button>
+            </Tooltip>
+
+            <div style={{ display: 'flex', gap: 6 }}>
+              <Tooltip label="Ajouter un ami" side="bottom">
+                <button
+                  onClick={() => setShowFriendModal(true)}
+                  style={{
+                    width: 34, height: 34, borderRadius: 9,
+                    background: 'transparent', border: 'none', cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    position: 'relative',
+                    transition: 'all 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-hover)'; e.currentTarget.style.transform = 'scale(1.05)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.transform = 'scale(1)'; }}
+                >
+                  <UserPlus size={16} color="var(--text-muted)" />
+                  {friendNotification > 0 && (
+                    <span className="badge badge-pulse" style={{
+                      position: 'absolute', top: -2, right: -2,
+                      fontSize: 9, minWidth: 16, height: 16,
+                    }}>{friendNotification}</span>
+                  )}
+                </button>
+              </Tooltip>
+              <Tooltip label="Parametres" side="bottom">
+                <button
+                  onClick={() => router.push('/settings')}
+                  style={{
+                    width: 34, height: 34, borderRadius: 9,
+                    background: 'transparent', border: 'none', cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    transition: 'all 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-hover)'; e.currentTarget.style.transform = 'scale(1.05)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.transform = 'scale(1)'; }}
+                >
+                  <Settings size={16} color="var(--text-muted)" />
+                </button>
+              </Tooltip>
             </div>
           </div>
         </div>
 
-        <div style={{ flex: 1, overflowY: 'auto', padding: '4px 0' }}>
+        {/* === SECTIONS === */}
+        <div style={{ flex: 1, overflowY: 'auto', padding: '8px 0 12px' }}>
 
-          {/* PINNED */}
-          {pinnedChats.length > 0 && (
-            <>
-              <SectionHeader label="Pinned" icon={<Pin size={11} color="var(--text-faint)" style={{ marginLeft: 4 }} />} open={pinnedOpen} onToggle={() => setPinnedOpen(!pinnedOpen)} count={pinnedChats.length} />
-              <AnimatePresence>
-                {pinnedOpen && pinnedChats.map((chat) => (
-                  <motion.div key={chat.roomId} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
+          {/* FAVORIS */}
+          <SectionHeader
+            label="Favoris"
+            icon={<Star size={14} color="#f59e0b" fill="#f59e0b" />}
+            open={favOpen}
+            onToggle={() => setFavOpen(!favOpen)}
+            count={favoris.length}
+            unread={sectionUnread.favoris}
+            tooltip="Conversations epinglees pour acces rapide"
+          />
+          <AnimatePresence initial={false}>
+            {favOpen && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                style={{ overflow: 'hidden' }}
+              >
+                {favoris.length === 0 ? (
+                  <div style={{
+                    padding: '4px 22px 8px', fontSize: 12,
+                    color: 'var(--text-faint)', fontStyle: 'italic', lineHeight: 1.5,
+                  }}>
+                    Aucun favori. Clic droit sur un chat pour l&apos;epingler.
+                  </div>
+                ) : (
+                  favoris.map((chat) => (
                     <ChatListItem
+                      key={chat.roomId}
                       {...chat}
                       isActive={currentRoom === chat.roomId}
                       unreadCount={getRoomUnread(chat.roomId)}
@@ -143,95 +309,163 @@ export default function Sidebar({ currentRoom, username }: SidebarProps) {
                       onMute={() => handleMute(chat.roomId)}
                       onUnmute={() => handleUnmute(chat.roomId)}
                     />
-                  </motion.div>
-                ))}
-              </AnimatePresence>
-            </>
-          )}
-
-          {/* RECENT */}
-          <SectionHeader
-            label="Recent"
-            icon={<Clock size={11} color="var(--text-faint)" style={{ marginLeft: 4 }} />}
-            open={recentOpen}
-            onToggle={() => setRecentOpen(!recentOpen)}
-            count={recentChats.length}
-            action={<AddBtn onClick={() => setShowGroupModal(true)} />}
-          />
-          <AnimatePresence>
-            {recentOpen && recentChats.map((chat) => (
-              <motion.div key={chat.roomId} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
-                <ChatListItem
-                  {...chat}
-                  isActive={currentRoom === chat.roomId}
-                  unreadCount={getRoomUnread(chat.roomId)}
-                  isOnline={chat.type === 'dm' ? onlineUsers.includes(chat.name) : undefined}
-                  userStatus={chat.type === 'dm' ? userStatuses[chat.name] : undefined}
-                  onPin={() => handlePin(chat.roomId)}
-                  onUnpin={() => handleUnpin(chat.roomId)}
-                  onMute={() => handleMute(chat.roomId)}
-                  onUnmute={() => handleUnmute(chat.roomId)}
-                />
+                  ))
+                )}
               </motion.div>
-            ))}
-            {recentOpen && recentChats.length === 0 && (
-              <div style={{ padding: '12px 20px', fontSize: 12, color: 'var(--text-faint)' }}>
-                No conversations yet. Start chatting!
-              </div>
             )}
           </AnimatePresence>
 
-          {/* ONLINE USERS */}
+          <Divider gap={10} />
+
+          {/* MESSAGES (DMs) */}
           <SectionHeader
-            label={`Online — ${onlineUsers.length}`}
-            icon={<Wifi size={11} color="var(--text-faint)" style={{ marginLeft: 4 }} />}
-            open={onlineOpen}
-            onToggle={() => setOnlineOpen(!onlineOpen)}
+            label="Messages"
+            icon={<MessageSquare size={14} color="var(--accent)" strokeWidth={2.2} />}
+            open={msgOpen}
+            onToggle={() => setMsgOpen(!msgOpen)}
+            count={messages.length}
+            unread={sectionUnread.messages}
+            tooltip="Messages prives avec vos amis"
+            action={<AddBtn onClick={() => setShowFriendModal(true)} title="Nouvelle conversation" badge={friendNotification} />}
           />
-          <AnimatePresence>
-            {onlineOpen && onlineUsers.map((user) => {
-              const c = getAvatarColor(user);
-              const status = userStatuses[user] || 'online';
-              const dotColor = status === 'away' ? '#f59e0b' : status === 'busy' ? '#ef4444' : 'var(--online)';
-              return (
-                <motion.div key={user} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                  <div style={{ padding: '5px 12px', margin: '0 8px', display: 'flex', gap: 8, alignItems: 'center', borderRadius: 8, cursor: 'default' }}
-                    onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-hover)'; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}>
-                    <div style={{ position: 'relative', flexShrink: 0 }}>
-                      <div style={{ width: 26, height: 26, borderRadius: '50%', background: c.bg, color: c.text, fontSize: 9, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        {user.slice(0, 2).toUpperCase()}
-                      </div>
-                      <div style={{ position: 'absolute', bottom: -1, right: -1, width: 8, height: 8, borderRadius: '50%', background: dotColor, border: '1.5px solid var(--bg-surface)' }} />
-                    </div>
-                    <span style={{ fontSize: 12, color: 'var(--text-secondary)', flex: 1 }}>{user}</span>
-                    <span style={{ fontSize: 10, color: 'var(--text-faint)', textTransform: 'capitalize' }}>{status}</span>
+          <AnimatePresence initial={false}>
+            {msgOpen && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                style={{ overflow: 'hidden' }}
+              >
+                {messages.length === 0 ? (
+                  <div style={{
+                    padding: '4px 22px 8px', fontSize: 12,
+                    color: 'var(--text-faint)', fontStyle: 'italic', lineHeight: 1.5,
+                  }}>
+                    Aucune conversation. Ajoutez un ami pour commencer.
                   </div>
-                </motion.div>
-              );
-            })}
+                ) : (
+                  messages.map((chat) => (
+                    <ChatListItem
+                      key={chat.roomId}
+                      {...chat}
+                      isActive={currentRoom === chat.roomId}
+                      unreadCount={getRoomUnread(chat.roomId)}
+                      isOnline={onlineUsers.includes(chat.name)}
+                      userStatus={userStatuses[chat.name]}
+                      onPin={() => handlePin(chat.roomId)}
+                      onUnpin={() => handleUnpin(chat.roomId)}
+                      onMute={() => handleMute(chat.roomId)}
+                      onUnmute={() => handleUnmute(chat.roomId)}
+                    />
+                  ))
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <Divider gap={10} />
+
+          {/* CHANNELS (canaux + groupes) */}
+          <SectionHeader
+            label="Channels"
+            icon={<Hash size={14} color="var(--accent)" strokeWidth={2.5} />}
+            open={chanOpen}
+            onToggle={() => setChanOpen(!chanOpen)}
+            count={channels.length}
+            unread={sectionUnread.channels}
+            tooltip="Canaux publics et groupes"
+            action={<AddBtn onClick={() => setShowGroupModal(true)} title="Creer un groupe" />}
+          />
+          <AnimatePresence initial={false}>
+            {chanOpen && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                style={{ overflow: 'hidden' }}
+              >
+                {channels.map((chat) => (
+                  <ChatListItem
+                    key={chat.roomId}
+                    {...chat}
+                    isActive={currentRoom === chat.roomId}
+                    unreadCount={getRoomUnread(chat.roomId)}
+                    onPin={() => handlePin(chat.roomId)}
+                    onUnpin={() => handleUnpin(chat.roomId)}
+                    onMute={() => handleMute(chat.roomId)}
+                    onUnmute={() => handleUnmute(chat.roomId)}
+                  />
+                ))}
+              </motion.div>
+            )}
           </AnimatePresence>
         </div>
 
-        {/* Footer */}
+        {/* === FOOTER === */}
         <div style={{
-          padding: '10px 12px',
+          padding: '14px 18px',
           borderTop: '1px solid var(--border-faint)',
-          display: 'flex', gap: 10, alignItems: 'center',
+          display: 'flex', gap: 12, alignItems: 'center',
+          background: 'var(--bg-surface)',
         }}>
-          <div style={{ position: 'relative', flexShrink: 0, cursor: 'pointer' }} onClick={() => router.push(`/profile/${username}`)}>
-            <div style={{ width: 32, height: 32, borderRadius: '50%', background: myColor.bg, color: myColor.text, fontSize: 11, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              {username.slice(0, 2).toUpperCase()}
+          <Tooltip label="Voir mon profil" side="top">
+            <div
+              style={{ position: 'relative', flexShrink: 0, cursor: 'pointer' }}
+              onClick={() => router.push(`/profile/${username}`)}
+            >
+              <div style={{
+                width: 38, height: 38, borderRadius: '50%',
+                background: myColor.bg, color: myColor.text,
+                fontSize: 13, fontWeight: 700,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                transition: 'transform 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
+              }}
+              onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.08)'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; }}
+              >
+                {username.slice(0, 2).toUpperCase()}
+              </div>
+              <div style={{
+                position: 'absolute', bottom: 0, right: 0,
+                width: 12, height: 12, borderRadius: '50%',
+                background: statusColor,
+                border: '2.5px solid var(--bg-surface)',
+              }} />
             </div>
-            <div style={{ position: 'absolute', bottom: 0, right: 0, width: 10, height: 10, borderRadius: '50%', background: statusColor, border: '2px solid var(--bg-surface)' }} />
-          </div>
+          </Tooltip>
+
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{username}</div>
-            <div style={{ fontSize: 10, color: statusColor, textTransform: 'capitalize' }}>{myStatus}</div>
+            <div style={{
+              fontSize: 13, fontWeight: 600, color: 'var(--text-primary)',
+              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+            }}>{username}</div>
+            <div style={{
+              fontSize: 11, color: statusColor,
+              fontWeight: 500,
+            }}>{statusLabel}</div>
           </div>
-          <button onClick={() => signOut({ callbackUrl: '/login' })} className="btn btn-ghost" style={{ width: 28, height: 28, padding: 0, borderRadius: 8 }} title="Sign out">
-            <LogOut size={14} color="var(--text-faint)" />
-          </button>
+
+          <Tooltip label="Deconnexion" side="left">
+            <button
+              onClick={() => signOut({ callbackUrl: '/login' })}
+              style={{
+                width: 34, height: 34, borderRadius: 9,
+                background: 'transparent', border: 'none', cursor: 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                transition: 'all 0.15s cubic-bezier(0.4, 0, 0.2, 1)',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = 'var(--danger-bg)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = 'transparent';
+              }}
+            >
+              <LogOut size={15} color="var(--text-muted)" />
+            </button>
+          </Tooltip>
         </div>
       </div>
 

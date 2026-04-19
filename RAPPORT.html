@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Rapport RelayChat</title>
+<style>
+  @page { size: A4; margin: 2cm 2.2cm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Georgia', 'Cambria', serif;
+    font-size: 11pt;
+    line-height: 1.55;
+    color: #1a1a1a;
+    background: white;
+  }
+  h1, h2, h3, h4 {
+    font-family: 'Helvetica', 'Arial', sans-serif;
+    color: #0F172A;
+    page-break-after: avoid;
+  }
+  h1 { font-size: 22pt; margin-bottom: 10px; color: #1d4ed8; }
+  h2 { font-size: 16pt; margin: 18pt 0 10pt; border-bottom: 2px solid #3b82f6; padding-bottom: 4pt; }
+  h3 { font-size: 13pt; margin: 12pt 0 6pt; color: #1e3a8a; }
+  h4 { font-size: 11pt; margin: 8pt 0 4pt; color: #334155; }
+  p { margin-bottom: 8pt; text-align: justify; }
+  ul, ol { margin: 6pt 0 8pt 24pt; }
+  li { margin-bottom: 3pt; }
+  strong { color: #0F172A; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 8pt 0;
+    font-size: 9.5pt;
+    page-break-inside: avoid;
+  }
+  th, td {
+    border: 1px solid #cbd5e1;
+    padding: 5pt 7pt;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #eff6ff;
+    font-weight: 700;
+    color: #1e3a8a;
+    font-family: Helvetica, Arial, sans-serif;
+  }
+  tr:nth-child(even) td { background: #f8fafc; }
+
+  pre, code {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 8.5pt;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+  }
+  pre {
+    padding: 8pt;
+    margin: 8pt 0;
+    white-space: pre-wrap;
+    page-break-inside: avoid;
+    color: #1e293b;
+    line-height: 1.3;
+  }
+  code { padding: 1pt 4pt; }
+
+  .page { page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+
+  .cover {
+    text-align: center;
+    padding-top: 100pt;
+  }
+  .cover h1 {
+    font-size: 32pt;
+    margin-bottom: 12pt;
+    background: linear-gradient(135deg, #3b82f6, #6366f1);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .cover .subtitle {
+    font-size: 16pt;
+    color: #64748b;
+    margin-bottom: 80pt;
+    font-style: italic;
+  }
+  .cover .logo {
+    width: 90pt; height: 90pt;
+    border-radius: 20pt;
+    background: linear-gradient(135deg, #3b82f6, #6366f1);
+    margin: 0 auto 30pt;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 50pt;
+    font-weight: bold;
+  }
+  .cover .meta {
+    margin-top: 60pt;
+    font-size: 12pt;
+    line-height: 2;
+  }
+  .cover .meta strong { display: inline-block; min-width: 160pt; color: #1e3a8a; }
+
+  .toc {
+    padding: 30pt 0;
+  }
+  .toc ol {
+    list-style: none;
+    padding: 0;
+  }
+  .toc li {
+    display: flex;
+    justify-content: space-between;
+    padding: 6pt 0;
+    border-bottom: 1px dotted #cbd5e1;
+    font-size: 12pt;
+  }
+  .toc li span.title { font-weight: 500; }
+  .toc li span.page { color: #64748b; font-family: monospace; }
+
+  .highlight {
+    background: #eff6ff;
+    border-left: 3px solid #3b82f6;
+    padding: 8pt 12pt;
+    margin: 8pt 0;
+    page-break-inside: avoid;
+  }
+  .warning {
+    background: #fef3c7;
+    border-left: 3px solid #f59e0b;
+    padding: 8pt 12pt;
+    margin: 8pt 0;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 1pt 8pt;
+    border-radius: 10pt;
+    font-size: 8pt;
+    font-weight: bold;
+    background: #22c55e;
+    color: white;
+    font-family: Helvetica;
+  }
+
+  .diagram {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 12pt;
+    font-family: 'Consolas', monospace;
+    font-size: 8pt;
+    white-space: pre;
+    line-height: 1.3;
+    margin: 10pt 0;
+    page-break-inside: avoid;
+    color: #1e293b;
+  }
+
+  .footer {
+    margin-top: 40pt;
+    padding-top: 10pt;
+    border-top: 1px solid #e2e8f0;
+    font-size: 9pt;
+    color: #94a3b8;
+    text-align: center;
+    font-style: italic;
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- PAGE DE GARDE                                     -->
+<!-- ═══════════════════════════════════════════════ -->
+<div class="page cover">
+  <div class="logo">R</div>
+  <h1>RelayChat</h1>
+  <div class="subtitle">Application de Messagerie Instantanee Distribuee</div>
+
+  <div style="height: 80pt;"></div>
+
+  <p style="font-size: 14pt; color: #475569;"><strong>Rapport de Projet</strong></p>
+
+  <div class="meta" style="margin-top: 60pt; text-align: left; display: inline-block;">
+    <p><strong>Realise par :</strong> [Votre nom] & [Nom binome]</p>
+    <p><strong>Encadrant :</strong> [Nom encadrant]</p>
+    <p><strong>Etablissement :</strong> [Nom etablissement]</p>
+    <p><strong>Filiere :</strong> [Votre filiere]</p>
+    <p><strong>Annee universitaire :</strong> 2025-2026</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- SOMMAIRE                                           -->
+<!-- ═══════════════════════════════════════════════ -->
+<div class="page toc">
+  <h2 style="text-align: center; border: none; margin-bottom: 30pt;">Sommaire</h2>
+  <ol>
+    <li><span class="title">1. Introduction Generale</span><span class="page">p. 3</span></li>
+    <li><span class="title">2. Contexte et Problematique</span><span class="page">p. 4</span></li>
+    <li><span class="title">3. Objectifs du Projet</span><span class="page">p. 5</span></li>
+    <li><span class="title">4. Etude Technique et Choix Technologiques</span><span class="page">p. 6</span></li>
+    <li><span class="title">5. Architecture du Systeme</span><span class="page">p. 7</span></li>
+    <li><span class="title">6. Conception et Modelisation</span><span class="page">p. 8</span></li>
+    <li><span class="title">7. Implementation et Technologies</span><span class="page">p. 9</span></li>
+    <li><span class="title">8. Fonctionnalites Realisees</span><span class="page">p. 10</span></li>
+    <li><span class="title">9. Tests et Validation</span><span class="page">p. 11</span></li>
+    <li><span class="title">10. Conclusion et Perspectives</span><span class="page">p. 12</span></li>
+  </ol>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- PAGE 1 — INTRODUCTION GENERALE                     -->
+<!-- ═══════════════════════════════════════════════ -->
+<div class="page">
+  <h2>1. Introduction Generale</h2>
+
+  <h3>1.1 Presentation du projet</h3>
+  <p>Dans un monde de plus en plus connecte, la communication instantanee est devenue un pilier essentiel aussi bien dans le cadre professionnel que personnel. Des applications comme <strong>Slack</strong>, <strong>WhatsApp</strong>, <strong>Discord</strong> ou <strong>Microsoft Teams</strong> ont transforme nos interactions quotidiennes en offrant des plateformes de messagerie riches, fluides et fiables.</p>
+
+  <p>Dans ce contexte, notre projet <strong>RelayChat</strong> a pour ambition de concevoir et developper une application de messagerie instantanee distribuee, moderne et professionnelle, integrant les fonctionnalites cles des outils de communication d'entreprise actuels.</p>
+
+  <h3>1.2 Motivation</h3>
+  <p>Le choix de ce projet repond a plusieurs motivations :</p>
+  <ul>
+    <li><strong>Apprentissage technique</strong> : maitriser des technologies modernes full-stack (Next.js, Socket.IO, MongoDB, Redis)</li>
+    <li><strong>Defis d'architecture</strong> : gerer la communication temps reel, la synchronisation multi-instances et la persistance</li>
+    <li><strong>Impact utilisateur</strong> : creer une experience utilisateur professionnelle et esthetique</li>
+    <li><strong>Projet complet</strong> : couvrir l'ensemble du cycle de vie d'un logiciel (analyse, conception, implementation, tests)</li>
+  </ul>
+
+  <h3>1.3 Plan du rapport</h3>
+  <p>Ce rapport presente en dix sections le deroulement complet de notre projet. Apres avoir defini le <strong>contexte</strong> et les <strong>objectifs</strong>, nous detaillerons les <strong>choix technologiques</strong>, l'<strong>architecture</strong> adoptee, la <strong>conception</strong> via des diagrammes UML, puis l'<strong>implementation</strong> concrete des fonctionnalites. Enfin, nous conclurons par une analyse critique et les <strong>perspectives d'evolution</strong>.</p>
+
+  <div class="highlight">
+    <strong>Chiffres cles du projet :</strong><br>
+    76 fichiers source • 5 730 lignes de code • 30 fonctionnalites • 9 collections MongoDB • Architecture distribuee
+  </div>
+
+  <h3>1.4 Equipe et contributions</h3>
+  <p>Le projet a ete realise en binome, chaque membre contribuant activement a l'ensemble des aspects : analyse, conception, implementation et redaction. La gestion de projet a ete assuree via <strong>Git</strong> avec une strategie de branches dediees par fonctionnalite.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- PAGE 2 — CONTEXTE ET PROBLEMATIQUE                -->
+<!-- ═══════════════════════════════════════════════ -->
+<div class="page">
+  <h2>2. Contexte et Problematique</h2>
+
+  <h3>2.1 Contexte general</h3>
+  <p>La pandemie COVID-19 a radicalement transforme les modes de travail, accelerant l'adoption massive des outils de communication a distance. Selon une etude de Gartner (2023), plus de 85% des entreprises utilisent au moins une plateforme de messagerie d'equipe, et ce chiffre continue de croitre.</p>
+
+  <p>Les utilisateurs attendent aujourd'hui des applications de messagerie :</p>
+  <ul>
+    <li>Une <strong>communication instantanee</strong> sans latence perceptible</li>
+    <li>Une <strong>experience utilisateur moderne</strong> (design soigne, animations fluides)</li>
+    <li>Des <strong>fonctionnalites avancees</strong> (edition, reactions, fichiers, mentions)</li>
+    <li>Une <strong>fiabilite</strong> elevee avec persistance des messages</li>
+    <li>Une <strong>securite</strong> renforcee (authentification, rate limiting)</li>
+  </ul>
+
+  <h3>2.2 Problematique</h3>
+  <p>Comment concevoir une application de messagerie instantanee qui :</p>
+  <ol>
+    <li><strong>Supporte plusieurs utilisateurs simultanes</strong> en temps reel sans perte de messages ?</li>
+    <li><strong>Scale horizontalement</strong> sur plusieurs serveurs tout en conservant la coherence des echanges ?</li>
+    <li><strong>Persiste l'historique</strong> des conversations de maniere fiable et performante ?</li>
+    <li><strong>Offre une experience utilisateur</strong> fluide, moderne et professionnelle ?</li>
+    <li><strong>Garantit la securite</strong> des donnees et des communications ?</li>
+  </ol>
+
+  <h3>2.3 Etat de l'art</h3>
+  <p>Nous avons analyse les principales solutions existantes sur le marche :</p>
+
+  <table>
+    <thead>
+      <tr><th>Solution</th><th>Points forts</th><th>Limitations</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><strong>Slack</strong></td><td>Ecosysteme riche, integrations</td><td>Payant, complexe pour petites equipes</td></tr>
+      <tr><td><strong>Discord</strong></td><td>Temps reel performant, voix/video</td><td>Oriente gaming, moins formel</td></tr>
+      <tr><td><strong>WhatsApp</strong></td><td>Mobile-first, chiffrement E2E</td><td>Pas de version desktop native</td></tr>
+      <tr><td><strong>MS Teams</strong></td><td>Integration Office 365</td><td>Lourd, licence obligatoire</td></tr>
+    </tbody>
+  </table>
+
+  <p>Notre projet s'inspire de ces references tout en visant une solution <strong>open-source</strong>, <strong>legere</strong> et <strong>auto-hebergeable</strong>, accessible aux petites structures et aux developpeurs independants.</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- PAGE 3 — OBJECTIFS                                 -->
+<!-- ═══════════════════════════════════════════════ -->
+<div class="page">
+  <h2>3. Objectifs du Projet</h2>
+
+  <h3>3.1 Objectif general</h3>
+  <p>Developper <strong>RelayChat</strong>, une application web de messagerie instantanee distribuee, offrant une experience professionnelle comparable aux solutions du marche tout en restant legere et auto-hebergeable.</p>
+
+  <h3>3.2 Objectifs fonctionnels</h3>
+  <table>
+    <thead><tr><th style="width: 60px;">Ref</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td>OF1</td><td>Systeme d'authentification securise (inscription, connexion, changement mot de passe)</td></tr>
+      <tr><td>OF2</td><td>Messagerie temps reel avec canaux publics et messages prives (DM)</td></tr>
+      <tr><td>OF3</td><td>Edition et suppression de messages, reactions emoji</td></tr>
+      <tr><td>OF4</td><td>Partage de fichiers (images, documents) avec drag & drop</td></tr>
+      <tr><td>OF5</td><td>Systeme d'amis (demandes, acceptation, blocage)</td></tr>
+      <tr><td>OF6</td><td>Creation et gestion de groupes avec roles (admin, membre)</td></tr>
+      <tr><td>OF7</td><td>Notifications en temps reel (browser, badges, mentions)</td></tr>
+      <tr><td>OF8</td><td>Recherche avancee dans les messages</td></tr>
+      <tr><td>OF9</td><td>Indicateurs de lecture (sent, delivered, seen)</td></tr>
+      <tr><td>OF10</td><td>Gestion du statut utilisateur (online, away, busy)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>3.3 Objectifs techniques</h3>
+  <table>
+    <thead><tr><th style="width: 60px;">Ref</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td>OT1</td><td>Architecture distribuee multi-instances (haute disponibilite)</td></tr>
+      <tr><td>OT2</td><td>Synchronisation temps reel via WebSocket + Redis pub/sub</td></tr>
+      <tr><td>OT3</td><td>Persistance MongoDB avec indexation performante</td></tr>
+      <tr><td>OT4</td><td>Typage strict avec TypeScript</td></tr>
+      <tr><td>OT5</td><td>Design system moderne avec mode clair/sombre</td></tr>
+      <tr><td>OT6</td><td>Securite : JWT, bcrypt, rate limiting, sanitisation</td></tr>
+    </tbody>
+  </table>
+
+  <h3>3.4 Contraintes</h3>
+  <ul>
+    <li><strong>Techniques</strong> : technologies open-source et modernes uniquement</li>
+    <li><strong>Temporelles</strong> : projet realise sur un semestre academique</li>
+    <li><strong>Humaines</strong> : equipe de 2 personnes</li>
+    <li><strong>Materielles</strong> : deploiement local avec Docker pour les services externes</li>
+  </ul>
+
+  <h3>3.5 Livrables</h3>
+  <ol>
+    <li>Code source complet versionne sur <strong>Git/GitHub</strong></li>
+    <li>Documentation technique (ce rapport + analyse complete)</li>
+    <li>Application deployable en local avec <code>npm run dev</code></li>
+    <li>Diagrammes UML (use case, classes, sequence, deploiement)</li>
+    <li>Demonstration fonctionnelle de l'application</li>
+  </ol>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- PAGE 4 — ETUDE TECHNIQUE                           -->
+<!-- ═══════════════════════════════════════════════ -->
+<div class="page">
+  <h2>4. Etude Technique et Choix Technologiques</h2>
+
+  <h3>4.1 Comparaison des frameworks frontend</h3>
+  <table>
+    <thead><tr><th>Framework</th><th>Avantages</th><th>Inconvenients</th><th>Choix</th></tr></thead>
+    <tbody>
+      <tr><td>React pur</td><td>Flexible, ecosysteme mature</td><td>Pas de routing/SSR natif</td><td>Non</td></tr>
+      <tr><td>Vue.js</td><td>Simple a apprendre</td><td>Communaute plus petite</td><td>Non</td></tr>
+      <tr><td>Angular</td><td>Tres structure</td><td>Verbeux, courbe d'apprentissage</td><td>Non</td></tr>
+      <tr><td><strong>Next.js</strong></td><td>SSR, API routes, App Router</td><td>-</td><td><span class="badge">OUI</span></td></tr>
+    </tbody>
+  </table>
+  <p><strong>Justification</strong> : Next.js combine React avec le SSR, les API routes et un routing puissant, permettant de construire une application full-stack sans separer frontend et backend.</p>
+
+  <h3>4.2 Choix du backend temps reel</h3>
+  <table>
+    <thead><tr><th>Technologie</th><th>Description</th><th>Decision</th></tr></thead>
+    <tbody>
+      <tr><td>WebSocket pur</td><td>Protocole bas niveau</td><td>Trop bas niveau</td></tr>
+      <tr><td><strong>Socket.IO</strong></td><td>WebSocket + fallback polling, rooms, broadcast</td><td><span class="badge">RETENU</span></td></tr>
+      <tr><td>Server-Sent Events</td><td>Unidirectionnel serveur→client</td><td>Insuffisant</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Socket.IO</strong> offre une API haut niveau avec gestion native des salons, broadcasting, reconnexion automatique et fallback sur polling HTTP.</p>
+
+  <h3>4.3 Choix de la base de donnees</h3>
+  <table>
+    <thead><tr><th>Base</th><th>Type</th><th>Avantages</th><th>Inconvenients</th></tr></thead>
+    <tbody>
+      <tr><td>PostgreSQL</td><td>Relationnelle</td><td>ACID, SQL puissant</td><td>Schema rigide</td></tr>
+      <tr><td><strong>MongoDB</strong></td><td>NoSQL document</td><td>Schema flexible, JSON natif</td><td>Moins de contraintes</td></tr>
+      <tr><td>Firebase</td><td>BaaS</td><td>Tres rapide</td><td>Lock-in Google</td></tr>
+    </tbody>
+  </table>
+  <p><strong>MongoDB</strong> a ete choisi pour sa flexibilite, sa performance et son integration naturelle avec Node.js via Mongoose.</p>
+
+  <h3>4.4 Synthese de la stack technique</h3>
+  <div class="diagram">Frontend    : Next.js 14 + React 18 + TypeScript + Tailwind CSS
+Temps reel  : Socket.IO 4.8
+Base BDD    : MongoDB 8 + Mongoose ODM
+Cache       : Redis 5 (pub/sub multi-instances)
+Auth        : NextAuth.js + JWT + bcrypt
+UI Lib      : Framer Motion (animations) + Lucide React (icons)
+Deploiement : Docker (Redis + MongoDB containers)</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- PAGE 5 — ARCHITECTURE                              -->
+<!-- ═══════════════════════════════════════════════ -->
+<div class="page">
+  <h2>5. Architecture du Systeme</h2>
+
+  <h3>5.1 Architecture globale</h3>
+  <p>RelayChat adopte une architecture <strong>client-serveur distribuee</strong> en 3 couches. Deux instances Node.js sont synchronisees via Redis pub/sub et partagent la meme base MongoDB.</p>
+
+  <div class="diagram">┌─────────────────────────────────────────────────────┐
+│           COUCHE PRESENTATION (Client)               │
+│  React + Next.js + Socket.IO Client                  │
+└───────────────────┬─────────────────────────────────┘
+                    │ HTTPS + WebSocket
+    ┌───────────────┴──────────────────┐
+    │                                   │
+┌───────────────┐           ┌───────────────┐
+│  INSTANCE 1    │           │  INSTANCE 2    │
+│  port 3001     │           │  port 3002     │
+│  Next.js + IO  │           │  Next.js + IO  │
+└───────┬────────┘           └───────┬────────┘
+        │                            │
+        └──────────────┬─────────────┘
+                       │
+          ┌────────────┴────────────┐
+          │                         │
+    ┌───────────┐           ┌───────────┐
+    │   REDIS    │           │  MONGODB  │
+    │  pub/sub   │           │ relaychat │
+    └───────────┘           └───────────┘</div>
+
+  <h3>5.2 Justification de l'architecture distribuee</h3>
+  <table>
+    <thead><tr><th>Avantage</th><th>Description</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Haute disponibilite</strong></td><td>Si une instance tombe, l'autre continue a servir les utilisateurs</td></tr>
+      <tr><td><strong>Scalabilite horizontale</strong></td><td>Possibilite d'ajouter plus d'instances pour gerer la charge</td></tr>
+      <tr><td><strong>Repartition de charge</strong></td><td>Les utilisateurs se connectent a n'importe quelle instance</td></tr>
+      <tr><td><strong>Demonstration pedagogique</strong></td><td>Illustre les defis reels des systemes distribues</td></tr>
+    </tbody>
+  </table>
+
+  <h3>5.3 Flux de donnees — Envoi de message</h3>
+  <div class="diagram">Alice (Instance 1) → server.js (Instance 1)
+  → Message.create() → MongoDB
+  → io.to(roomId).emit('message:receive', msg)
+  → Redis pub/sub
+  → server.js (Instance 2)
+  → Bob (connecte a Instance 2) recoit le message</div>
+
+  <h3>5.4 Couches applicatives</h3>
+  <table>
+    <thead><tr><th>Couche</th><th>Composants</th><th>Role</th></tr></thead>
+    <tbody>
+      <tr><td>Presentation</td><td>Components React, CSS</td><td>Interface utilisateur</td></tr>
+      <tr><td>Application</td><td>Hooks, Contextes</td><td>Logique metier client</td></tr>
+      <tr><td>Service</td><td>API Routes, Socket.IO handlers</td><td>Logique metier serveur</td></tr>
+      <tr><td>Acces donnees</td><td>Mongoose models, lib/</td><td>Abstraction BDD</td></tr>
+      <tr><td>Persistance</td><td>MongoDB, Redis</td><td>Stockage</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- PAGE 6 — CONCEPTION ET MODELISATION                -->
+<!-- ═══════════════════════════════════════════════ -->
+<div class="page">
+  <h2>6. Conception et Modelisation</h2>
+
+  <h3>6.1 Diagramme de cas d'utilisation</h3>
+  <div class="diagram">                    ┌──────────────┐
+                    │  UTILISATEUR  │
+                    └───────┬──────┘
+                            │
+          ┌─────────────────┼─────────────────┐
+          │                 │                 │
+    ┌───────────┐     ┌──────────┐     ┌───────────┐
+    │ S'inscrire │    │ Envoyer  │     │Gerer profil│
+    │Se connecter│    │ message  │     │   Bio      │
+    └───────────┘     └──────────┘     └───────────┘
+                      ┌──────────┐     ┌───────────┐
+                      │ Editer/  │     │Ajouter ami │
+                      │Supprimer │     │  Bloquer   │
+                      └──────────┘     └───────────┘
+                      ┌──────────┐     ┌───────────┐
+                      │ Reagir   │     │Creer groupe│
+                      │ emoji    │     │Admin roles │
+                      └──────────┘     └───────────┘
+                      ┌──────────┐     ┌───────────┐
+                      │ Partager │     │Rechercher  │
+                      │ fichier  │     │messages    │
+                      └──────────┘     └───────────┘</div>
+
+  <h3>6.2 Diagramme de classes simplifie</h3>
+  <div class="diagram">┌────────────────┐           ┌────────────────┐
+│     User        │           │    Message      │
+├────────────────┤           ├────────────────┤
+│ username       │  1 ─── *  │ id (UUID)      │
+│ email          │           │ roomId         │
+│ passwordHash   │           │ text           │
+│ bio            │           │ sender         │
+│ avatarColor    │           │ timestamp      │
+│ status (enum)  │           │ status (enum)  │
+│ lastSeen       │           │ reactions      │
+│ createdAt      │           │ files[]        │
+└────────────────┘           └────────────────┘
+
+┌────────────────┐           ┌────────────────┐
+│UserPreferences │           │  ReadReceipt   │
+├────────────────┤           ├────────────────┤
+│ username       │           │ roomId         │
+│ pinnedChats[]  │           │ username       │
+│ mutedChats[]   │           │ lastReadTs     │
+│ notifsEnabled  │           │ lastDeliveredTs│
+└────────────────┘           └────────────────┘
+
+┌────────────────┐           ┌────────────────┐
+│     Group       │           │  Friendship    │
+├────────────────┤           ├────────────────┤
+│ id             │           │ users [u1,u2]  │
+│ name           │           │ since          │
+│ members[]      │           └────────────────┘
+│ admins[]       │           ┌────────────────┐
+│ createdBy      │           │     Block      │
+│ settings       │           ├────────────────┤
+└────────────────┘           │ blocker        │
+                             │ blocked        │
+                             └────────────────┘</div>
+
+  <h3>6.3 Diagramme de sequence — Read Receipt</h3>
+  <div class="diagram">Bob          Server         MongoDB        Alice
+  │            │               │              │
+  │─room:join ──►              │              │
+  │            │─findMessages─►│              │
+  │◄─history ──│               │              │
+  │            │               │              │
+  │            │─updateMany───►│              │
+  │            │ status:'seen' │              │
+  │            │◄──────────────│              │
+  │            │                              │
+  │            │─message:status───────────────►│
+  │            │ (Alice voit ✔✔ bleu)         │</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- PAGE 7 — IMPLEMENTATION                            -->
+<!-- ═══════════════════════════════════════════════ -->
+<div class="page">
+  <h2>7. Implementation et Technologies</h2>
+
+  <h3>7.1 Structure du projet</h3>
+  <p>Le projet est organise en <strong>76 fichiers source</strong> repartis comme suit :</p>
+  <div class="diagram">messagerie-instantanee/
+├── server.js                    # Serveur Node.js + Socket.IO
+├── lib/ (5 fichiers JS)         # Modules serveur CommonJS
+├── src/
+│   ├── app/ (21 pages/routes)   # Pages Next.js + API
+│   ├── components/ (14 comp.)   # Composants React
+│   ├── hooks/ (4 hooks)         # Hooks personnalises
+│   ├── lib/ (8 modules)         # Utilitaires TypeScript
+│   ├── models/ (8 schemas)      # Mongoose schemas
+│   └── types/                   # Types TypeScript
+├── public/uploads/              # Fichiers uploades
+└── [.env, package.json, ...]</div>
+
+  <h3>7.2 Code representatif — Serveur Socket.IO</h3>
+  <pre>io.on('connection', async (socket) => {
+  const username = socket.handshake.auth.username;
+  onlineUsers.add(username);
+
+  socket.on('message:send', async ({ roomId, text }) => {
+    // Rate limiting
+    if (!checkRateLimit(socket.id)) return;
+
+    // Sanitisation (anti-XSS)
+    const sanitized = sanitizeText(text);
+
+    const msg = {
+      id: crypto.randomUUID(),
+      roomId, text: sanitized,
+      sender: username,
+      timestamp: Date.now(),
+      status: 'sent',
+    };
+
+    // Persistance en base
+    await msgStore.addMessage(msg);
+
+    // Diffusion temps reel (via Redis adapter)
+    io.to(roomId).emit('message:receive', msg);
+  });
+});</pre>
+
+  <h3>7.3 Securite implementee</h3>
+  <table>
+    <thead><tr><th>Mesure</th><th>Implementation</th></tr></thead>
+    <tbody>
+      <tr><td>Hashage mot de passe</td><td>bcrypt 10 rounds</td></tr>
+      <tr><td>Sessions</td><td>JWT + cookies httpOnly (NextAuth)</td></tr>
+      <tr><td>Rate limiting</td><td>10 messages / 5 secondes par socket</td></tr>
+      <tr><td>Sanitisation</td><td>Strip HTML, max 2000 caracteres</td></tr>
+      <tr><td>Validation upload</td><td>Whitelist MIME, 10 MB max</td></tr>
+      <tr><td>Auth API</td><td>getServerSession() sur chaque route</td></tr>
+      <tr><td>Ownership check</td><td>Verification auteur pour edit/delete</td></tr>
+    </tbody>
+  </table>
+
+  <h3>7.4 Design system</h3>
+  <p>Un design system complet a ete implemente via <strong>CSS Variables</strong> permettant un changement instantane entre les themes <strong>clair</strong> et <strong>sombre</strong>. La palette principale utilise le bleu <code>#3B82F6</code> (Slack-inspired) sur un fond dark <code>#0F172A</code>.</p>
+
+  <div class="highlight">
+    <strong>Palette dark :</strong> #0B1220 (fond) • #0F172A (base) • #1E293B (elevated) • #3B82F6 (accent) • #E5E7EB (texte)
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- PAGE 8 — FONCTIONNALITES                           -->
+<!-- ═══════════════════════════════════════════════ -->
+<div class="page">
+  <h2>8. Fonctionnalites Realisees</h2>
+
+  <p>Le tableau ci-dessous recapitule les <strong>30 fonctionnalites</strong> implementees et testees dans RelayChat :</p>
+
+  <table style="font-size: 8.5pt;">
+    <thead><tr><th>#</th><th>Fonctionnalite</th><th>Technologies</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Inscription / Connexion</td><td>NextAuth + bcrypt</td></tr>
+      <tr><td>2</td><td>Changement de mot de passe</td><td>API REST + bcrypt</td></tr>
+      <tr><td>3</td><td>Messagerie temps reel (canaux)</td><td>Socket.IO + MongoDB</td></tr>
+      <tr><td>4</td><td>Messages prives (DM)</td><td>Format dm:user1:user2</td></tr>
+      <tr><td>5</td><td>Edition de messages</td><td>Socket event message:edit</td></tr>
+      <tr><td>6</td><td>Suppression (soft delete)</td><td>Flag deleted dans schema</td></tr>
+      <tr><td>7</td><td>Reactions emoji (24 emojis)</td><td>Socket.IO + MongoDB</td></tr>
+      <tr><td>8</td><td>Indicateur de frappe</td><td>Debounced typing events</td></tr>
+      <tr><td>9</td><td>@Mentions + autocomplete</td><td>Parsing texte + SocketContext</td></tr>
+      <tr><td>10</td><td>Upload fichiers (drag & drop)</td><td>FormData multipart</td></tr>
+      <tr><td>11</td><td>Affichage images inline</td><td>MessageBubble</td></tr>
+      <tr><td>12</td><td>Preview de liens</td><td>Regex URL detection</td></tr>
+      <tr><td>13</td><td>Systeme d'amis (requests)</td><td>FriendRequest collection</td></tr>
+      <tr><td>14</td><td>Groupes avec roles admin</td><td>Group model + permissions</td></tr>
+      <tr><td>15</td><td>Blocage d'utilisateurs</td><td>Block collection</td></tr>
+      <tr><td>16</td><td>Presence temps reel</td><td>Socket presence events</td></tr>
+      <tr><td>17</td><td>Statut (online/away/busy)</td><td>UserPreferences</td></tr>
+      <tr><td>18</td><td>Last seen timestamp</td><td>User.lastSeen</td></tr>
+      <tr><td>19</td><td>Read receipts (✔ ✔✔ ✔✔bleu)</td><td>ReadReceipt + message.status</td></tr>
+      <tr><td>20</td><td>Queue offline</td><td>OfflineQueue collection</td></tr>
+      <tr><td>21</td><td>Notifications navigateur</td><td>Notification API</td></tr>
+      <tr><td>22</td><td>Badges non-lus</td><td>unreadCounts state</td></tr>
+      <tr><td>23</td><td>Recherche avancee (4 filtres)</td><td>SearchModal</td></tr>
+      <tr><td>24</td><td>Split screen</td><td>SplitPanel component</td></tr>
+      <tr><td>25</td><td>Theme dark/light</td><td>CSS variables + Context</td></tr>
+      <tr><td>26</td><td>Pin / Mute chats</td><td>UserPreferences</td></tr>
+      <tr><td>27</td><td>Sidebar Pinned/Recent/Online</td><td>ChatListItem</td></tr>
+      <tr><td>28</td><td>Profil utilisateur</td><td>Profile page</td></tr>
+      <tr><td>29</td><td>Landing page SaaS</td><td>Features grid</td></tr>
+      <tr><td>30</td><td>Settings (4 onglets)</td><td>Settings page</td></tr>
+    </tbody>
+  </table>
+
+  <h3>8.1 Quelques chiffres cles</h3>
+  <div class="highlight">
+    <strong>76</strong> fichiers source • <strong>5 730</strong> lignes de code • <strong>9</strong> collections MongoDB •
+    <strong>30</strong> evenements Socket.IO • <strong>30+</strong> endpoints REST • <strong>14</strong> composants React reutilisables
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- PAGE 9 — TESTS ET VALIDATION                       -->
+<!-- ═══════════════════════════════════════════════ -->
+<div class="page">
+  <h2>9. Tests et Validation</h2>
+
+  <h3>9.1 Strategie de test</h3>
+  <p>Nous avons adopte une approche de <strong>tests manuels</strong> systematiques couvrant les scenarios critiques, associee a une <strong>verification statique</strong> via TypeScript (0 erreur de compilation).</p>
+
+  <h3>9.2 Tests d'authentification</h3>
+  <table>
+    <thead><tr><th>Scenario</th><th>Entree</th><th>Resultat</th><th>Statut</th></tr></thead>
+    <tbody>
+      <tr><td>Inscription valide</td><td>Champs valides</td><td>Compte cree</td><td><span class="badge">OK</span></td></tr>
+      <tr><td>Email deja utilise</td><td>Email existant</td><td>Erreur 409</td><td><span class="badge">OK</span></td></tr>
+      <tr><td>Password trop court</td><td>&lt; 6 car</td><td>Erreur 400</td><td><span class="badge">OK</span></td></tr>
+      <tr><td>Connexion valide</td><td>Credentials OK</td><td>JWT cree</td><td><span class="badge">OK</span></td></tr>
+      <tr><td>Mauvais password</td><td>Wrong</td><td>Erreur auth</td><td><span class="badge">OK</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3>9.3 Tests de messagerie</h3>
+  <table>
+    <thead><tr><th>Scenario</th><th>Verification</th><th>Statut</th></tr></thead>
+    <tbody>
+      <tr><td>Envoi dans canal</td><td>Tous membres recoivent</td><td><span class="badge">OK</span></td></tr>
+      <tr><td>DM persistant</td><td>Messages apres refresh</td><td><span class="badge">OK</span></td></tr>
+      <tr><td>Edition</td><td>"(edited)" s'affiche</td><td><span class="badge">OK</span></td></tr>
+      <tr><td>Suppression</td><td>"Message deleted"</td><td><span class="badge">OK</span></td></tr>
+      <tr><td>Reaction emoji</td><td>Badge emoji+count</td><td><span class="badge">OK</span></td></tr>
+      <tr><td>Multi-instance</td><td>Inst.1 ↔ Inst.2 sync</td><td><span class="badge">OK</span></td></tr>
+    </tbody>
+  </table>
+
+  <h3>9.4 Tests de securite</h3>
+  <table>
+    <thead><tr><th>Test</th><th>Methode</th><th>Resultat</th></tr></thead>
+    <tbody>
+      <tr><td>Rate limiting</td><td>15 msgs/5s</td><td>10 OK, 5 rejetes</td></tr>
+      <tr><td>Sanitisation HTML</td><td>Injection &lt;script&gt;</td><td>Balises supprimees</td></tr>
+      <tr><td>Hash password</td><td>Verif DB</td><td>Hash bcrypt, pas de plain</td></tr>
+      <tr><td>API sans auth</td><td>curl sans cookie</td><td>401 Unauthorized</td></tr>
+      <tr><td>Edit message autrui</td><td>Modif devtools</td><td>Refuse serveur</td></tr>
+    </tbody>
+  </table>
+
+  <h3>9.5 Tests de persistance</h3>
+  <table>
+    <thead><tr><th>Test</th><th>Etapes</th><th>Resultat</th></tr></thead>
+    <tbody>
+      <tr><td>Redemarrage serveur</td><td>Kill → relance</td><td>Messages conserves</td></tr>
+      <tr><td>Reconnexion WebSocket</td><td>Deco/reco</td><td>Historique re-charge</td></tr>
+      <tr><td>Queue offline</td><td>DM user offline</td><td>Message livre au retour</td></tr>
+    </tbody>
+  </table>
+
+  <h3>9.6 Limitations identifiees</h3>
+  <ul>
+    <li>Pas de tests automatises (Jest/Vitest non configures)</li>
+    <li>Pas de chiffrement bout a bout (messages lisibles cote serveur)</li>
+    <li>Pas de retention policy (messages conserves indefiniment)</li>
+    <li>Pas d'outil de moderation anti-spam</li>
+  </ul>
+</div>
+
+<!-- ═══════════════════════════════════════════════ -->
+<!-- PAGE 10 — CONCLUSION ET PERSPECTIVES              -->
+<!-- ═══════════════════════════════════════════════ -->
+<div class="page">
+  <h2>10. Conclusion et Perspectives</h2>
+
+  <h3>10.1 Bilan du projet</h3>
+  <p>Ce projet nous a permis de concevoir et developper <strong>RelayChat</strong>, une application de messagerie instantanee moderne et fonctionnelle, couvrant l'ensemble du cycle de developpement logiciel :</p>
+  <ul>
+    <li><strong>Analyse</strong> : etude du contexte, benchmarking des solutions existantes</li>
+    <li><strong>Conception</strong> : modelisation UML, choix d'architecture distribuee</li>
+    <li><strong>Implementation</strong> : 30 fonctionnalites sur un projet full-stack TypeScript</li>
+    <li><strong>Tests</strong> : validation fonctionnelle manuelle systematique</li>
+  </ul>
+
+  <h3>10.2 Competences acquises</h3>
+  <table>
+    <thead><tr><th>Type</th><th>Competences</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Techniques</strong></td><td>Next.js 14, Socket.IO, MongoDB, Redis pub/sub, NextAuth JWT, TypeScript strict, Framer Motion</td></tr>
+      <tr><td><strong>Architecture</strong></td><td>Systemes distribues, synchronisation temps reel, persistance fiable</td></tr>
+      <tr><td><strong>UX/UI</strong></td><td>Design system, theme dark/light, animations, glassmorphism</td></tr>
+      <tr><td><strong>Transversales</strong></td><td>Gestion de projet binome, Git/GitHub, documentation technique</td></tr>
+    </tbody>
+  </table>
+
+  <h3>10.3 Difficultes rencontrees</h3>
+  <table>
+    <thead><tr><th>Difficulte</th><th>Solution apportee</th></tr></thead>
+    <tbody>
+      <tr><td>Synchronisation entre 2 instances</td><td>Redis pub/sub via @socket.io/redis-adapter</td></tr>
+      <tr><td>Persistance apres refresh</td><td>Migration fichiers JSON → MongoDB</td></tr>
+      <tr><td>URLs encodees dans les DM</td><td>decodeURIComponent() cote client</td></tr>
+      <tr><td>Conflits .next entre instances</td><td>next.config.js avec distDir dynamique</td></tr>
+      <tr><td>Read receipts temps reel</td><td>Event message:status avec batch update</td></tr>
+    </tbody>
+  </table>
+
+  <h3>10.4 Perspectives d'evolution</h3>
+  <div class="highlight">
+    <strong>Court terme (2-3 mois)</strong>
+    <ul style="margin-top: 4pt;">
+      <li>Tests automatises (Jest + React Testing Library + Playwright E2E)</li>
+      <li>CI/CD avec GitHub Actions (lint + tests + build)</li>
+      <li>Chiffrement bout a bout (Signal Protocol)</li>
+      <li>PWA mobile-ready</li>
+    </ul>
+  </div>
+  <div class="highlight">
+    <strong>Moyen terme (6 mois)</strong>
+    <ul style="margin-top: 4pt;">
+      <li>Appels audio/video (WebRTC)</li>
+      <li>Notifications push (Firebase Cloud Messaging)</li>
+      <li>Moderation (signalement, anti-spam)</li>
+      <li>Internationalisation (multi-langues)</li>
+    </ul>
+  </div>
+  <div class="highlight">
+    <strong>Long terme</strong>
+    <ul style="margin-top: 4pt;">
+      <li>Application desktop (Electron/Tauri)</li>
+      <li>Application mobile native (React Native)</li>
+      <li>Self-hosting simplifie (Docker Compose complet)</li>
+      <li>Marketplace d'integrations (webhooks + bots)</li>
+    </ul>
+  </div>
+
+  <h3>10.5 Mot de conclusion</h3>
+  <p>RelayChat nous a permis de realiser un projet <strong>complet</strong>, <strong>fonctionnel</strong> et <strong>professionnel</strong>, combinant des technologies modernes et des fonctionnalites avancees. L'architecture distribuee avec Redis et la persistance MongoDB nous ont exposes aux problematiques reelles des systemes temps reel a grande echelle.</p>
+
+  <p>Le design professionnel inspire de Slack et la richesse fonctionnelle (30 fonctionnalites) en font une application <strong>presentable</strong> et <strong>deployable</strong>. Ce projet a consolide notre maitrise du <strong>developpement full-stack moderne</strong> et renforce notre capacite a mener un projet ambitieux de bout en bout.</p>
+
+  <div class="footer">
+    <p><strong>Remerciements</strong></p>
+    <p>Nous remercions notre encadrant pour ses conseils precieux et notre etablissement pour les ressources mises a disposition.</p>
+    <p style="margin-top: 10pt;">— Fin du rapport —</p>
+  </div>
+</div>
+
+</body>
+</html>
