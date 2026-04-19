@@ -8,7 +8,8 @@ const crypto = require('crypto');
 const { connectDB } = require('./lib/db');
 const msgStore = require('./lib/messages');
 const offlineQueue = require('./lib/offline-queue');
-const { User } = require('./lib/models');
+const { User, UserPreferences, Message } = require('./lib/models');
+const readReceipts = require('./lib/read-receipts');
 
 const port = parseInt(process.env.PORT || '3001', 10);
 const instanceId = process.env.INSTANCE_ID || `app-${port}`;
@@ -99,17 +100,47 @@ async function start() {
     onlineUsers.add(username);
     userSockets.set(username, socket.id);
 
-    // Join a personal room so we can send targeted events (friend requests etc)
+    // Join a personal room so we can send targeted events
     socket.join(`user:${username}`);
 
-    io.emit('presence:update', { userId: username, status: 'online' });
-    io.emit('presence:list', Array.from(onlineUsers));
+    // Load user preferences for status
+    let userStatus = 'online';
+    try {
+      const prefs = await UserPreferences.findOneAndUpdate(
+        { username },
+        { $setOnInsert: { username, status: 'online', pinnedChats: [], mutedChats: [], notificationsEnabled: true } },
+        { upsert: true, new: true }
+      );
+      userStatus = prefs.status || 'online';
+      await User.updateOne({ username }, { $set: { status: userStatus } });
+    } catch { /* ignore */ }
+
+    // Emit presence with status
+    io.emit('presence:update', { userId: username, status: userStatus });
+    // Build presence list with statuses
+    const presenceList = [];
+    for (const u of onlineUsers) {
+      try {
+        const p = await UserPreferences.findOne({ username: u }).lean();
+        presenceList.push({ username: u, status: p?.status || 'online' });
+      } catch {
+        presenceList.push({ username: u, status: 'online' });
+      }
+    }
+    io.emit('presence:list', presenceList);
 
     // Flush offline message queue
     try {
       const offlineMessages = await offlineQueue.flush(username);
       for (const msg of offlineMessages) {
         socket.emit('message:receive', msg);
+        // Mark as delivered
+        if (msg.roomId?.startsWith('dm:')) {
+          await Message.updateOne({ id: msg.id }, { $set: { status: 'delivered' } });
+          io.to(`user:${msg.sender}`).emit('message:status', {
+            roomId: msg.roomId, messageId: msg.id, status: 'delivered',
+          });
+        }
       }
     } catch { /* ignore */ }
 
@@ -120,6 +151,25 @@ async function start() {
       try {
         const history = await msgStore.getMessages(roomId);
         socket.emit('room:history', { roomId, messages: history });
+
+        // Mark messages as seen (read receipt)
+        const now = Date.now();
+        await readReceipts.updateReadReceipt(roomId, username, now);
+
+        // For DMs, notify senders their messages are now seen
+        if (roomId.startsWith('dm:')) {
+          await Message.updateMany(
+            { roomId, sender: { $ne: username }, status: { $ne: 'seen' } },
+            { $set: { status: 'seen' } }
+          );
+          const parts = roomId.replace('dm:', '').split(':');
+          const otherUser = parts.find((p) => p !== username);
+          if (otherUser) {
+            io.to(`user:${otherUser}`).emit('message:status', {
+              roomId, status: 'seen', upToTimestamp: now,
+            });
+          }
+        }
       } catch { /* ignore */ }
     });
 
@@ -158,12 +208,23 @@ async function start() {
         linkPreview = { url: urlMatch[0] };
       }
 
+      // Determine initial status for DMs
+      let msgStatus = 'sent';
+      if (roomId.startsWith('dm:')) {
+        const parts = roomId.replace('dm:', '').split(':');
+        const otherUser = parts.find((p) => p !== username);
+        if (otherUser && onlineUsers.has(otherUser)) {
+          msgStatus = 'delivered';
+        }
+      }
+
       const msg = {
         id: crypto.randomUUID(),
         roomId,
         text: sanitized,
         sender: username,
         timestamp: Date.now(),
+        status: msgStatus,
         ...(files && files.length > 0 ? { files } : {}),
         ...(extractedMentions.length > 0 ? { mentions: extractedMentions } : {}),
         ...(mentions && mentions.length > 0 ? { mentions: [...new Set([...extractedMentions, ...mentions])] } : {}),
@@ -174,17 +235,15 @@ async function start() {
         await msgStore.addMessage(msg);
       } catch { /* ignore */ }
 
-      // Emit to the room (all sockets that joined this room)
+      // Emit to the room
       io.to(roomId).emit('message:receive', msg);
 
-      // For DMs, also emit to the other user's personal room
-      // so they receive it even if they don't have this DM open
+      // For DMs, handle delivery and offline queue
       if (roomId.startsWith('dm:')) {
         const parts = roomId.replace('dm:', '').split(':');
         const otherUser = parts.find((p) => p !== username);
         if (otherUser) {
           if (onlineUsers.has(otherUser)) {
-            // Send to their personal room too (they'll filter by currentRoom client-side)
             io.to(`user:${otherUser}`).emit('message:receive', msg);
           } else {
             try { await offlineQueue.enqueue(otherUser, msg); } catch { /* ignore */ }
@@ -220,6 +279,7 @@ async function start() {
         });
         if (updated) {
           io.to(roomId).emit('message:edited', updated);
+          socket.emit('message:edited', updated);
         }
       } catch { /* ignore */ }
     });
@@ -233,6 +293,7 @@ async function start() {
         const deleted = await msgStore.deleteMessage(roomId, messageId);
         if (deleted) {
           io.to(roomId).emit('message:deleted', deleted);
+          socket.emit('message:deleted', deleted);
         }
       } catch { /* ignore */ }
     });
@@ -270,6 +331,45 @@ async function start() {
       }
     });
 
+    // --- Read receipts ---
+
+    socket.on('message:seen', async ({ roomId }) => {
+      try {
+        const now = Date.now();
+        await readReceipts.updateReadReceipt(roomId, username, now);
+
+        // For DMs, mark messages as seen and notify sender
+        if (roomId.startsWith('dm:')) {
+          await Message.updateMany(
+            { roomId, sender: { $ne: username }, status: { $ne: 'seen' } },
+            { $set: { status: 'seen' } }
+          );
+          const parts = roomId.replace('dm:', '').split(':');
+          const otherUser = parts.find((p) => p !== username);
+          if (otherUser) {
+            io.to(`user:${otherUser}`).emit('message:status', {
+              roomId, status: 'seen', upToTimestamp: now,
+            });
+          }
+        }
+      } catch { /* ignore */ }
+    });
+
+    // --- User status ---
+
+    socket.on('user:status:set', async ({ status }) => {
+      if (!['online', 'away', 'busy'].includes(status)) return;
+      try {
+        await UserPreferences.updateOne(
+          { username },
+          { $set: { status } },
+          { upsert: true }
+        );
+        await User.updateOne({ username }, { $set: { status } });
+        io.emit('user:status:changed', { username, status });
+      } catch { /* ignore */ }
+    });
+
     // --- Friend events ---
 
     socket.on('friend:request', ({ to }) => {
@@ -292,18 +392,29 @@ async function start() {
 
     // --- Disconnect ---
 
-    socket.on('disconnect', () => {
+    socket.on('disconnect', async () => {
       console.log(`[${instanceId}] ${username} disconnected`);
       onlineUsers.delete(username);
       userSockets.delete(username);
       rateLimits.delete(socket.id);
 
-      // Update last seen
+      // Update last seen + set offline
       lastSeenMap.set(username, Date.now());
       updateLastSeen(username);
+      try { await User.updateOne({ username }, { $set: { status: 'offline' } }); } catch {}
 
       io.emit('presence:update', { userId: username, status: 'offline', lastSeen: Date.now() });
-      io.emit('presence:list', Array.from(onlineUsers));
+      // Rebuild presence list with statuses
+      const presenceList = [];
+      for (const u of onlineUsers) {
+        try {
+          const p = await UserPreferences.findOne({ username: u }).lean();
+          presenceList.push({ username: u, status: p?.status || 'online' });
+        } catch {
+          presenceList.push({ username: u, status: 'online' });
+        }
+      }
+      io.emit('presence:list', presenceList);
 
       for (const [roomId, users] of typingUsers.entries()) {
         if (users.delete(username)) {

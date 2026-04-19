@@ -12,6 +12,7 @@ interface ProfileData {
   createdAt: number;
   lastSeen: number;
   email?: string;
+  status?: string;
 }
 
 export default function ProfilePage() {
@@ -127,7 +128,20 @@ export default function ProfilePage() {
           }}>
             {profile.username.slice(0, 2).toUpperCase()}
           </div>
-          <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)' }}>{profile.username}</div>
+          <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            {profile.username}
+            {profile.status && profile.status !== 'offline' && (
+              <span style={{
+                display: 'inline-flex', alignItems: 'center', gap: 4,
+                fontSize: 11, fontWeight: 500, padding: '2px 8px', borderRadius: 12,
+                background: profile.status === 'online' ? 'rgba(34,197,94,0.1)' : profile.status === 'away' ? 'rgba(245,158,11,0.1)' : 'rgba(239,68,68,0.1)',
+                color: profile.status === 'online' ? 'var(--online)' : profile.status === 'away' ? '#f59e0b' : '#ef4444',
+              }}>
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'currentColor' }} />
+                {profile.status}
+              </span>
+            )}
+          </div>
           {profile.email && (
             <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>{profile.email}</div>
           )}

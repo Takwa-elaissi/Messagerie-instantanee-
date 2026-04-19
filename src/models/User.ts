@@ -8,6 +8,7 @@ export interface IUser extends Document {
   avatarColor?: string;
   createdAt: number;
   lastSeen?: number;
+  status?: string;
 }
 
 const UserSchema = new Schema<IUser>({
@@ -18,6 +19,7 @@ const UserSchema = new Schema<IUser>({
   avatarColor: { type: String, default: '' },
   createdAt: { type: Number, default: () => Date.now() },
   lastSeen: { type: Number },
+  status: { type: String, enum: ['online', 'away', 'busy', 'offline'], default: 'offline' },
 });
 
 export const User = mongoose.models.User as mongoose.Model<IUser> || mongoose.model<IUser>('User', UserSchema);

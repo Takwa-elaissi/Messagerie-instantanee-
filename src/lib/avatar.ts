@@ -3,6 +3,7 @@ export const AVATAR_COLORS = [
   { bg: 'var(--avatar-teal-bg)', text: 'var(--avatar-teal-text)' },
   { bg: 'var(--avatar-rose-bg)', text: 'var(--avatar-rose-text)' },
   { bg: 'var(--avatar-gold-bg)', text: 'var(--avatar-gold-text)' },
+  { bg: 'var(--avatar-purple-bg)', text: 'var(--avatar-purple-text)' },
 ];
 
 export function getAvatarColor(name: string) {

@@ -60,8 +60,26 @@ export default function MessageBubble({ message, isOwn, showAvatar, username, on
   const reactionEntries = Object.entries(reactions).filter(([, users]) => users.length > 0);
   const hasFiles = message.files && message.files.length > 0;
 
-  // Don't render deleted messages at all (WhatsApp style)
-  if (message.deleted) return null;
+  // Show deleted messages as a subtle indicator
+  if (message.deleted) {
+    return (
+      <div style={{
+        display: 'flex', justifyContent: isOwn ? 'flex-end' : 'flex-start',
+        padding: '2px 20px', marginBottom: 4,
+      }}>
+        <span style={{
+          fontSize: 12, color: 'var(--text-faint)', fontStyle: 'italic',
+          display: 'flex', alignItems: 'center', gap: 4,
+          opacity: 0.6,
+        }}>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" opacity={0.5}>
+            <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+          </svg>
+          This message was deleted
+        </span>
+      </div>
+    );
+  }
 
   return (
     <motion.div
@@ -219,9 +237,26 @@ export default function MessageBubble({ message, isOwn, showAvatar, username, on
               <span style={{ fontSize: 10, opacity: 0.5, fontFamily: "'Geist Mono', monospace" }}>
                 {time}
               </span>
-              {/* Double check for own messages (WhatsApp style) */}
-              {isOwn && (
-                <svg width="14" height="10" viewBox="0 0 16 11" fill="none" style={{ opacity: 0.5 }}>
+              {/* Read receipt status */}
+              {isOwn && message.status === 'sent' && (
+                <svg width="12" height="10" viewBox="0 0 16 11" style={{ opacity: 0.4 }}>
+                  <path d="M11.07 1L5.36 6.71L3.29 4.64L2 5.93L5.36 9.29L12.36 2.29L11.07 1Z" fill="currentColor"/>
+                </svg>
+              )}
+              {isOwn && message.status === 'delivered' && (
+                <svg width="14" height="10" viewBox="0 0 16 11" style={{ opacity: 0.4 }}>
+                  <path d="M11.07 1L5.36 6.71L3.29 4.64L2 5.93L5.36 9.29L12.36 2.29L11.07 1Z" fill="currentColor"/>
+                  <path d="M14.07 1L8.36 6.71L7.65 6L6.36 7.29L8.36 9.29L15.36 2.29L14.07 1Z" fill="currentColor"/>
+                </svg>
+              )}
+              {isOwn && message.status === 'seen' && (
+                <svg width="14" height="10" viewBox="0 0 16 11" style={{ color: 'var(--accent)' }}>
+                  <path d="M11.07 1L5.36 6.71L3.29 4.64L2 5.93L5.36 9.29L12.36 2.29L11.07 1Z" fill="currentColor"/>
+                  <path d="M14.07 1L8.36 6.71L7.65 6L6.36 7.29L8.36 9.29L15.36 2.29L14.07 1Z" fill="currentColor"/>
+                </svg>
+              )}
+              {isOwn && !message.status && (
+                <svg width="14" height="10" viewBox="0 0 16 11" style={{ opacity: 0.4 }}>
                   <path d="M11.07 1L5.36 6.71L3.29 4.64L2 5.93L5.36 9.29L12.36 2.29L11.07 1Z" fill="currentColor"/>
                   <path d="M14.07 1L8.36 6.71L7.65 6L6.36 7.29L8.36 9.29L15.36 2.29L14.07 1Z" fill="currentColor"/>
                 </svg>

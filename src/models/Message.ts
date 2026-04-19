@@ -12,6 +12,7 @@ export interface IMessage extends Document {
   files?: { name: string; url: string; type: string; size: number }[];
   mentions?: string[];
   linkPreview?: { url: string; title?: string; description?: string; image?: string };
+  status?: string;
 }
 
 const MessageSchema = new Schema<IMessage>({
@@ -26,6 +27,7 @@ const MessageSchema = new Schema<IMessage>({
   files: [{ name: String, url: String, type: String, size: Number }],
   mentions: [String],
   linkPreview: { type: Schema.Types.Mixed },
+  status: { type: String, enum: ['sent', 'delivered', 'seen'], default: 'sent' },
 });
 
 MessageSchema.index({ roomId: 1, timestamp: 1 });

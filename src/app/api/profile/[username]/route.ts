@@ -12,5 +12,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ usernam
     username: user.username, bio: user.bio || '',
     avatarColor: user.avatarColor || '',
     createdAt: user.createdAt || 0, lastSeen: user.lastSeen || 0,
+    status: user.status || 'offline',
   });
 }

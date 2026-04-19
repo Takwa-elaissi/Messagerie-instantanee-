@@ -13,6 +13,7 @@ import GroupSettingsModal from '@/components/GroupSettingsModal';
 import { useNotifications } from '@/hooks/useNotifications';
 import SearchModal from '@/components/SearchModal';
 import SplitPanel from '@/components/SplitPanel';
+import { Hash, User, Users, Search, PanelLeftClose, Settings } from 'lucide-react';
 
 const ROOM_INFO: Record<string, { desc: string }> = {
   general: { desc: 'General conversation' },
@@ -38,16 +39,16 @@ function parseRoomDisplay(roomId: string, username: string, groupName?: string, 
   return { name: roomId, desc: info?.desc || '', isDm: false, isGroup: false };
 }
 
-function getActiveSection(roomId: string): 'chat' | 'friends' | 'groups' {
-  if (roomId.startsWith('dm:')) return 'friends';
-  if (roomId.startsWith('group:')) return 'groups';
-  return 'chat';
-}
-
 function NotificationBridge({ username }: { username: string }) {
-  const { messages } = useSocket();
+  const { messages, unreadCounts } = useSocket();
   const { sendNotification } = useNotifications();
   const prevCountRef = useRef(0);
+
+  // Update document title with unread count
+  useEffect(() => {
+    const total = Object.values(unreadCounts).reduce((a, b) => a + b, 0);
+    document.title = total > 0 ? `(${total}) RelayChat` : 'RelayChat';
+  }, [unreadCounts]);
 
   useEffect(() => {
     if (messages.length > prevCountRef.current && prevCountRef.current > 0) {
@@ -68,7 +69,6 @@ export default function ChatRoomPage() {
   const params = useParams();
   const roomId = decodeURIComponent(params.roomId as string);
   const [groupInfo, setGroupInfo] = useState<{ name: string; members: string[] } | null>(null);
-  const [activeSection, setActiveSection] = useState<'chat' | 'friends' | 'groups'>(getActiveSection(roomId));
   const [showGroupSettings, setShowGroupSettings] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   const [showSplit, setShowSplit] = useState(false);
@@ -76,10 +76,6 @@ export default function ChatRoomPage() {
   useEffect(() => {
     if (status === 'unauthenticated') router.replace('/login');
   }, [status, router]);
-
-  useEffect(() => {
-    setActiveSection(getActiveSection(roomId));
-  }, [roomId]);
 
   useEffect(() => {
     if (roomId.startsWith('group:')) {
@@ -110,107 +106,44 @@ export default function ChatRoomPage() {
     <SocketProvider username={username}>
       <NotificationBridge username={username} />
       <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', background: 'var(--bg-base)' }}>
-        <Rail activeSection={activeSection} onSectionChange={setActiveSection} username={username} />
-        <Sidebar currentRoom={roomId} username={username} activeSection={activeSection} />
+        <Rail username={username} onSearchOpen={() => setShowSearch(true)} />
+        <Sidebar currentRoom={roomId} username={username} />
 
         {/* Main area */}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: 'var(--bg-base)' }}>
           {/* Header */}
-          <div style={{
-            padding: '14px 20px',
-            borderBottom: '0.5px solid var(--border-faint)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
+          <div className="glass" style={{
+            padding: '12px 20px',
+            borderBottom: '1px solid var(--border-faint)',
+            display: 'flex', alignItems: 'center', gap: 10,
+            background: 'var(--accent-glow)',
           }}>
-            {!room.isDm && !room.isGroup && (
-              <span style={{ fontSize: 18, color: 'var(--accent)', fontWeight: 300 }}>#</span>
-            )}
-            {room.isDm && (
-              <span style={{ fontSize: 16, color: 'var(--text-muted)' }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
-                </svg>
-              </span>
-            )}
-            {room.isGroup && (
-              <span style={{ fontSize: 16, color: 'var(--accent)' }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 12.75c1.63 0 3.07.39 4.24.9 1.08.48 1.76 1.56 1.76 2.73V18H6v-1.61c0-1.18.68-2.26 1.76-2.73 1.17-.52 2.61-.91 4.24-.91zM4 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm1.13 1.1C4.76 14.04 4.39 14 4 14c-.99 0-1.93.21-2.78.58A2.01 2.01 0 000 16.43V18h4.5v-1.61c0-.83.23-1.61.63-2.29zM20 13c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm4 3.43c0-.81-.48-1.53-1.22-1.85A6.95 6.95 0 0020 14c-.39 0-.76.04-1.13.1.4.68.63 1.46.63 2.29V18H24v-1.57zM12 6c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3z" />
-                </svg>
-              </span>
-            )}
+            {!room.isDm && !room.isGroup && <Hash size={18} color="var(--accent)" />}
+            {room.isDm && <User size={18} color="var(--text-muted)" />}
+            {room.isGroup && <Users size={18} color="var(--accent)" />}
             <div>
               <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>{room.name}</div>
-              {room.desc && (
-                <div style={{ fontSize: 12, color: 'var(--text-faint)', marginTop: 1 }}>{room.desc}</div>
-              )}
+              {room.desc && <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 1 }}>{room.desc}</div>}
             </div>
 
-            {/* Split screen button */}
-            <button
-              onClick={() => setShowSplit(!showSplit)}
-              style={{
-                marginLeft: 'auto', width: 32, height: 32, borderRadius: 8,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: showSplit ? 'var(--accent-glow)' : 'transparent',
-                border: showSplit ? '1px solid var(--accent)' : 'none', cursor: 'pointer',
-              }}
-              onMouseEnter={(e) => { if (!showSplit) e.currentTarget.style.background = 'var(--bg-elevated)'; }}
-              onMouseLeave={(e) => { if (!showSplit) e.currentTarget.style.background = 'transparent'; }}
-              title="Split screen"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill={showSplit ? 'var(--accent)' : 'var(--text-muted)'}>
-                <path d="M11 21H5c-1.1 0-2-.9-2-2V5c0-1.1.9-2 2-2h6v18zm2 0h6c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-6v18z" />
-              </svg>
-            </button>
-
-            {/* Search button */}
-            <button
-              onClick={() => setShowSearch(true)}
-              style={{
-                width: 32, height: 32, borderRadius: 8,
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                background: 'transparent', border: 'none', cursor: 'pointer',
-              }}
-              onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-elevated)'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
-              title="Search messages (Ctrl+F)"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--text-muted)">
-                <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
-              </svg>
-            </button>
-
-            {/* Right pill — member count for groups */}
-            {groupInfo && (
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                <div style={{
-                  fontSize: 11,
-                  color: 'var(--text-muted)',
-                  background: 'var(--bg-elevated)',
-                  border: '0.5px solid var(--border-dim)',
-                  borderRadius: 20,
-                  padding: '4px 10px',
-                }}>
-                  {groupInfo.members.length} members
-                </div>
-                <button
-                  onClick={() => setShowGroupSettings(true)}
-                  style={{
-                    width: 28, height: 28, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    background: 'transparent', border: 'none', cursor: 'pointer',
-                  }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--bg-elevated)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent'; }}
-                  title="Group settings"
-                >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="var(--text-muted)">
-                    <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.488.488 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z" />
-                  </svg>
-                </button>
-              </div>
-            )}
+            <div style={{ marginLeft: 'auto', display: 'flex', gap: 4 }}>
+              <button onClick={() => setShowSplit(!showSplit)} className="btn btn-ghost" style={{ width: 32, height: 32, padding: 0, borderRadius: 8, background: showSplit ? 'var(--accent-glow)' : 'transparent', border: showSplit ? '1px solid rgba(59,130,246,0.2)' : 'none' }} title="Split screen">
+                <PanelLeftClose size={16} color={showSplit ? 'var(--accent)' : 'var(--text-muted)'} />
+              </button>
+              <button onClick={() => setShowSearch(true)} className="btn btn-ghost" style={{ width: 32, height: 32, padding: 0, borderRadius: 8 }} title="Search">
+                <Search size={16} color="var(--text-muted)" />
+              </button>
+              {groupInfo && (
+                <>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)', background: 'var(--bg-elevated)', borderRadius: 20, padding: '4px 10px', display: 'flex', alignItems: 'center' }}>
+                    {groupInfo.members.length} members
+                  </div>
+                  <button onClick={() => setShowGroupSettings(true)} className="btn btn-ghost" style={{ width: 32, height: 32, padding: 0, borderRadius: 8 }} title="Group settings">
+                    <Settings size={16} color="var(--text-muted)" />
+                  </button>
+                </>
+              )}
+            </div>
           </div>
 
           <MessageList roomId={roomId} username={username} />
@@ -223,6 +156,7 @@ export default function ChatRoomPage() {
           <SplitPanel username={username} currentRoom={roomId} onClose={() => setShowSplit(false)} />
         )}
       </div>
+
       {showSearch && (
         <SearchModal onClose={() => setShowSearch(false)} username={username} />
       )}

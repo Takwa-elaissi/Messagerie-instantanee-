@@ -3,6 +3,8 @@
 import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
+import { MessageCircle, Mail, Lock, ArrowRight } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -22,97 +24,73 @@ export default function LoginPage() {
   }
 
   return (
-    <div style={{ display: 'flex', height: '100vh', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-base)' }}>
-      <form
+    <div style={{ display: 'flex', height: '100vh', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-void)' }}>
+      <motion.form
         onSubmit={handleSubmit}
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
         style={{
-          width: '100%',
-          maxWidth: 360,
+          width: '100%', maxWidth: 380,
           background: 'var(--bg-surface)',
-          border: '0.5px solid var(--border-faint)',
-          borderRadius: 12,
-          padding: 32,
+          border: '1px solid var(--border-faint)',
+          borderRadius: 'var(--radius-xl)',
+          padding: 36,
+          boxShadow: 'var(--shadow-lg)',
         }}
       >
         <div style={{ textAlign: 'center', marginBottom: 28 }}>
           <div style={{
-            width: 44, height: 44, borderRadius: 12, background: 'linear-gradient(135deg, #4f7cff, #6b90ff)',
+            width: 48, height: 48, borderRadius: 14,
+            background: 'var(--accent-gradient)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            margin: '0 auto 12px',
+            margin: '0 auto 14px',
+            boxShadow: '0 4px 12px rgba(59,130,246,0.3)',
           }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="var(--accent-text)">
-              <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H5.17L4 17.17V4h16v12z" />
-              <path d="M7 9h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2z" />
-            </svg>
+            <MessageCircle size={22} color="#fff" />
           </div>
-          <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)' }}>Welcome back</div>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>Sign in to RelayChat</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)' }}>Welcome back</div>
+          <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>Sign in to RelayChat</div>
         </div>
 
         {error && (
           <div style={{
-            background: 'var(--danger-bg)', border: '0.5px solid var(--danger-border)',
-            borderRadius: 8, padding: '9px 12px', fontSize: 12, color: 'var(--danger-text)',
+            background: 'var(--danger-bg)', border: '1px solid var(--danger-border)',
+            borderRadius: 'var(--radius)', padding: '10px 14px', fontSize: 13, color: 'var(--danger-text)',
             marginBottom: 16,
-          }}>
-            {error}
-          </div>
+          }}>{error}</div>
         )}
 
-        <label style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-faint)', letterSpacing: '0.08em', textTransform: 'uppercase' as const, display: 'block', marginBottom: 6 }}>
-          Email
-        </label>
-        <input
-          type="email" value={email} onChange={(e) => setEmail(e.target.value)} required
-          style={{
-            background: 'var(--input-bg)', border: '0.5px solid var(--input-border)',
-            borderRadius: 8, padding: '10px 14px', fontSize: 13, color: 'var(--text-primary)',
-            outline: 'none', width: '100%', fontFamily: 'inherit', transition: 'border-color 0.12s',
-            marginBottom: 14,
-          }}
-          onFocus={(e) => { e.target.style.borderColor = 'var(--input-focus)'; }}
-          onBlur={(e) => { e.target.style.borderColor = 'var(--input-border)'; }}
-        />
+        <div className="label">Email</div>
+        <div style={{ position: 'relative', marginBottom: 16 }}>
+          <Mail size={16} color="var(--text-faint)" style={{ position: 'absolute', left: 12, top: 12 }} />
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required
+            className="input" style={{ paddingLeft: 36 }} placeholder="you@example.com" />
+        </div>
 
-        <label style={{ fontSize: 10, fontWeight: 600, color: 'var(--text-faint)', letterSpacing: '0.08em', textTransform: 'uppercase' as const, display: 'block', marginBottom: 6 }}>
-          Password
-        </label>
-        <input
-          type="password" value={password} onChange={(e) => setPassword(e.target.value)} required
-          style={{
-            background: 'var(--input-bg)', border: '0.5px solid var(--input-border)',
-            borderRadius: 8, padding: '10px 14px', fontSize: 13, color: 'var(--text-primary)',
-            outline: 'none', width: '100%', fontFamily: 'inherit', transition: 'border-color 0.12s',
-            marginBottom: 20,
-          }}
-          onFocus={(e) => { e.target.style.borderColor = 'var(--input-focus)'; }}
-          onBlur={(e) => { e.target.style.borderColor = 'var(--input-border)'; }}
-        />
+        <div className="label">Password</div>
+        <div style={{ position: 'relative', marginBottom: 24 }}>
+          <Lock size={16} color="var(--text-faint)" style={{ position: 'absolute', left: 12, top: 12 }} />
+          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required
+            className="input" style={{ paddingLeft: 36 }} placeholder="••••••••" />
+        </div>
 
-        <button
-          type="submit" disabled={loading}
-          style={{
-            width: '100%', padding: '10px 0', borderRadius: 8,
-            background: 'var(--accent)', color: 'var(--accent-text)', border: 'none',
-            fontSize: 13, fontWeight: 600, cursor: 'pointer',
-            opacity: loading ? 0.6 : 1, transition: 'background 0.12s',
-          }}
-          onMouseEnter={(e) => { e.currentTarget.style.background = 'var(--accent-hover)'; }}
-          onMouseLeave={(e) => { e.currentTarget.style.background = 'var(--accent)'; }}
-        >
-          {loading ? 'Signing in...' : 'Sign in'}
+        <button type="submit" disabled={loading} className="btn btn-primary" style={{
+          width: '100%', padding: '11px 0', fontSize: 14, fontWeight: 600,
+          opacity: loading ? 0.6 : 1,
+        }}>
+          {loading ? 'Signing in...' : <><span>Sign in</span> <ArrowRight size={16} /></>}
         </button>
 
-        <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--text-faint)', marginTop: 16 }}>
+        <p style={{ textAlign: 'center', fontSize: 13, color: 'var(--text-muted)', marginTop: 20 }}>
           No account?{' '}
-          <a href="/register" style={{ color: 'var(--accent)', textDecoration: 'none' }}
+          <a href="/register" style={{ color: 'var(--accent)', textDecoration: 'none', fontWeight: 500 }}
             onMouseEnter={(e) => { e.currentTarget.style.textDecoration = 'underline'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.textDecoration = 'none'; }}
-          >
+            onMouseLeave={(e) => { e.currentTarget.style.textDecoration = 'none'; }}>
             Create one
           </a>
         </p>
-      </form>
+      </motion.form>
     </div>
   );
 }
